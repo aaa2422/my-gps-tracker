@@ -413,6 +413,8 @@ function gpsError(error) {
   document.getElementById("start").disabled = false;
   document.getElementById("stop").disabled = true;
   watchId = null;
+  stepCountingEnabled = false;
+setActivityState("still", "🧍 停止中");
 }
 
 /* GPS開始 */
@@ -534,12 +536,14 @@ function handleMotion(event) {
   const now = Date.now();
 
   if (previousMagnitude === null) {
-    previousMagnitude = magnitude;
-    if (!stepCountingEnabled) {
+  previousMagnitude = magnitude;
   return;
-  }
-    return;
-  }
+}
+
+// 停止中は歩数を数えない
+if (!stepCountingEnabled) {
+  return;
+}
 
   // 前回との差を計算
   const difference = Math.abs(
