@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>My GPS Tracker</title>
 
 <link rel="stylesheet"
@@ -57,16 +58,58 @@ button {
   background: #2563eb;
   color: white;
   font-size: 15px;
+  cursor: pointer;
 }
 
 button:disabled {
   opacity: 0.5;
 }
 
+/* 状態表示 */
+
 #status {
   font-weight: bold;
   margin-bottom: 10px;
 }
+
+#activity {
+  padding: 14px;
+  margin: 12px 0;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+  background: #dbeafe;
+  color: #1d4ed8;
+  transition: background 0.3s, color 0.3s;
+}
+
+#activity.walking {
+  background: #dcfce7;
+  color: #166534;
+}
+
+#activity.still {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+#activity.waiting {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* 歩数 */
+
+#stepCount {
+  font-size: 30px;
+  font-weight: bold;
+  color: #2563eb;
+  text-align: center;
+  margin: 10px 0;
+}
+
+/* ログイン画面 */
 
 #loginScreen {
   position: fixed;
@@ -104,6 +147,7 @@ button:disabled {
 <body>
 
 <!-- パスワード画面 -->
+
 <div id="loginScreen">
   <h2>My GPS Tracker</h2>
   <p>パスワードを入力してください</p>
@@ -130,14 +174,47 @@ button:disabled {
 <div class="panel">
 
   <div id="status">GPS待機中</div>
+
   <div id="coords">現在地：未取得</div>
+
   <div id="compass">方位：未取得</div>
+
   <div id="count">記録：0点</div>
 
+  <!-- 歩行・静止状態 -->
+
+  <div id="activity" class="waiting">
+    センサー待機中
+  </div>
+
+  <!-- 歩数表示 -->
+
+  <div>
+    歩数
+  </div>
+
+  <div id="stepCount">
+    0 歩
+  </div>
+
+  <button id="motionButton">
+    歩数・動作検出開始
+  </button>
+
+  <button id="resetSteps">
+    歩数リセット
+  </button>
+
+  <hr>
+
   <button id="start">GPS記録開始</button>
+
   <button id="stop" disabled>停止</button>
+
   <button id="compassButton">コンパス開始</button>
+
   <button id="export">CSV保存</button>
+
   <button id="clear">記録消去</button>
 
 </div>
@@ -152,10 +229,11 @@ button:disabled {
    パスワード設定
 ========================= */
 
-// ★ここを自分のパスワードに変更
+// 自分のパスワードに変更
 const MY_PASSWORD = "map2233";
 
-document.getElementById("loginButton").onclick = checkPassword;
+document.getElementById("loginButton").onclick =
+  checkPassword;
 
 document.getElementById("passwordInput").addEventListener(
   "keydown",
@@ -345,14 +423,202 @@ document.getElementById("stop").onclick = function() {
   status.textContent = "GPS停止";
 };
 
-/* コンパス */
+/* =========================
+   歩数・加速度センサー
+========================= */
+
+const activity = document.getElementById("activity");
+const stepCount = document.getElementById("stepCount");
+const motionButton = document.getElementById("motionButton");
+
+let steps = 0;
+let motionStarted = false;
+
+let lastStepTime = 0;
+let lastMotionTime = 0;
+
+let previousMagnitude = null;
+let stepArmed = true;
+
+const STEP_THRESHOLD = 1.15;
+const STEP_INTERVAL = 350;
+const STILL_TIME = 2000;
+
+/* 歩数表示 */
+
+function updateStepCount() {
+  stepCount.textContent = steps + " 歩";
+}
+
+/* 状態の色変更 */
+
+function setActivityState(state, message) {
+  activity.className = state;
+  activity.textContent = message;
+}
+
+/* 加速度センサーの処理 */
+
+function handleMotion(event) {
+  const acceleration =
+    event.accelerationIncludingGravity;
+
+  if (!acceleration) {
+    return;
+  }
+
+  const x = acceleration.x || 0;
+  const y = acceleration.y || 0;
+  const z = acceleration.z || 0;
+
+  // 加速度の大きさを計算
+  const magnitude = Math.sqrt(
+    x * x + y * y + z * z
+  );
+
+  const now = Date.now();
+
+  if (previousMagnitude === null) {
+    previousMagnitude = magnitude;
+    return;
+  }
+
+  // 前回との差を計算
+  const difference = Math.abs(
+    magnitude - previousMagnitude
+  );
+
+  previousMagnitude = magnitude;
+
+  // 動きがあった時刻を更新
+  if (difference > 0.15) {
+    lastMotionTime = now;
+  }
+
+  // 歩行のピークを検出
+  if (
+    difference > STEP_THRESHOLD &&
+    stepArmed &&
+    now - lastStepTime > STEP_INTERVAL
+  ) {
+    steps++;
+
+    lastStepTime = now;
+    stepArmed = false;
+
+    updateStepCount();
+
+    setActivityState(
+      "walking",
+      "🚶 歩行中"
+    );
+  }
+
+  // 次の歩数を検出できるようにする
+  if (difference < 0.35) {
+    stepArmed = true;
+  }
+
+  // 一定時間動きがなければ静止状態
+  if (
+    now - lastMotionTime > STILL_TIME
+  ) {
+    setActivityState(
+      "still",
+      "🧍 静止中"
+    );
+  }
+}
+
+/* センサー開始 */
+
+motionButton.onclick = async function() {
+  if (motionStarted) {
+    return;
+  }
+
+  if (!window.isSecureContext) {
+    setActivityState(
+      "waiting",
+      "HTTPS接続が必要です"
+    );
+    return;
+  }
+
+  try {
+    // iPhone Safariのセンサー許可
+    if (
+      typeof DeviceMotionEvent !== "undefined" &&
+      typeof DeviceMotionEvent.requestPermission ===
+        "function"
+    ) {
+      const permission =
+        await DeviceMotionEvent.requestPermission();
+
+      if (permission !== "granted") {
+        setActivityState(
+          "waiting",
+          "センサーの許可が必要です"
+        );
+        return;
+      }
+    }
+
+    if (typeof DeviceMotionEvent === "undefined") {
+      setActivityState(
+        "waiting",
+        "加速度センサーに対応していません"
+      );
+      return;
+    }
+
+    window.addEventListener(
+      "devicemotion",
+      handleMotion,
+      true
+    );
+
+    motionStarted = true;
+
+    lastMotionTime = Date.now();
+
+    motionButton.disabled = true;
+    motionButton.textContent = "センサー動作中";
+
+    setActivityState(
+      "waiting",
+      "センサー起動中・歩行待ち"
+    );
+
+  } catch (error) {
+    setActivityState(
+      "waiting",
+      "センサーを起動できませんでした"
+    );
+  }
+};
+
+/* 歩数リセット */
+
+document.getElementById("resetSteps").onclick =
+  function() {
+    if (confirm("歩数を0に戻しますか？")) {
+      steps = 0;
+      updateStepCount();
+    }
+  };
+
+/* =========================
+   コンパス
+========================= */
 
 document.getElementById("compassButton").onclick =
 async function() {
   try {
     if (
       typeof DeviceOrientationEvent !== "undefined" &&
-      typeof DeviceOrientationEvent.requestPermission === "function"
+      typeof DeviceOrientationEvent.requestPermission ===
+        "function"
     ) {
       const permission =
         await DeviceOrientationEvent.requestPermission();
@@ -368,9 +634,14 @@ async function() {
       function(event) {
         let direction = null;
 
-        if (typeof event.webkitCompassHeading === "number") {
+        if (
+          typeof event.webkitCompassHeading ===
+          "number"
+        ) {
           direction = event.webkitCompassHeading;
-        } else if (typeof event.alpha === "number") {
+        } else if (
+          typeof event.alpha === "number"
+        ) {
           direction = 360 - event.alpha;
         }
 
@@ -379,7 +650,8 @@ async function() {
             (direction + 360) % 360
           );
 
-          compass.textContent = "方位：" + direction + "°";
+          compass.textContent =
+            "方位：" + direction + "°";
         }
       },
       true
@@ -388,19 +660,24 @@ async function() {
     compass.textContent = "コンパス起動中";
 
   } catch (error) {
-    compass.textContent = "コンパスを利用できません";
+    compass.textContent =
+      "コンパスを利用できません";
   }
 };
 
-/* CSV保存 */
+/* =========================
+   CSV保存
+========================= */
 
-document.getElementById("export").onclick = function() {
+document.getElementById("export").onclick =
+function() {
   if (locations.length === 0) {
     alert("記録がありません");
     return;
   }
 
-  let csv = "time,latitude,longitude,accuracy_m\n";
+  let csv =
+    "time,latitude,longitude,accuracy_m\n";
 
   locations.forEach(function(point) {
     csv +=
@@ -412,7 +689,9 @@ document.getElementById("export").onclick = function() {
 
   const blob = new Blob(
     ["\uFEFF" + csv],
-    { type: "text/csv;charset=utf-8" }
+    {
+      type: "text/csv;charset=utf-8"
+    }
   );
 
   const url = URL.createObjectURL(blob);
@@ -422,12 +701,17 @@ document.getElementById("export").onclick = function() {
   link.download = "gps-track.csv";
   link.click();
 
-  URL.revokeObjectURL(url);
+  setTimeout(function() {
+    URL.revokeObjectURL(url);
+  }, 1000);
 };
 
-/* 記録消去 */
+/* =========================
+   記録消去
+========================= */
 
-document.getElementById("clear").onclick = function() {
+document.getElementById("clear").onclick =
+function() {
   if (confirm("GPS記録をすべて消しますか？")) {
     locations = [];
     saveLocations();
@@ -449,22 +733,32 @@ document.getElementById("clear").onclick = function() {
   }
 };
 
-/* 保存済み記録の表示 */
+/* =========================
+   保存済み記録の表示
+========================= */
 
 if (locations.length > 0) {
-  const savedPoints = locations.map(function(point) {
-    return [point.latitude, point.longitude];
-  });
+  const savedPoints = locations.map(
+    function(point) {
+      return [
+        point.latitude,
+        point.longitude
+      ];
+    }
+  );
 
   route.setLatLngs(savedPoints);
 
-  const last = savedPoints[savedPoints.length - 1];
+  const last =
+    savedPoints[savedPoints.length - 1];
 
   marker = L.marker(last).addTo(map);
+
   map.setView(last, 16);
 }
 
 saveLocations();
+updateStepCount();
 
 </script>
 
