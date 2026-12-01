@@ -300,6 +300,55 @@ L.tileLayer(
 let marker = null;
   let pinState = "waiting";
 
+/* 停止した場所のピン */
+
+let stoppedMarkers = [];
+let lastMovingPoint = null;
+let stopTimer = null;
+let stopPinPlaced = false;
+
+const STOP_SECONDS = 5;
+const MOVE_DISTANCE = 10; // 10m以上動いたら移動と判断
+
+function calculateDistance(a, b) {
+  const R = 6371000;
+  const rad = Math.PI / 180;
+
+  const lat1 = a[0] * rad;
+  const lat2 = b[0] * rad;
+  const dLat = (b[0] - a[0]) * rad;
+  const dLon = (b[1] - a[1]) * rad;
+
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) *
+    Math.cos(lat2) *
+    Math.sin(dLon / 2) ** 2;
+
+  return R * 2 * Math.atan2(
+    Math.sqrt(x),
+    Math.sqrt(1 - x)
+  );
+}
+
+function startStopTimer(point) {
+  if (stopTimer !== null) {
+    clearTimeout(stopTimer);
+  }
+
+  stopTimer = setTimeout(function() {
+    if (stopPinPlaced) return;
+
+    const stoppedPin = L.marker(point)
+      .addTo(map)
+      .bindPopup("ここで停止しました");
+
+    stoppedMarkers.push(stoppedPin);
+    stopPinPlaced = true;
+  }, STOP_SECONDS * 1000);
+}
+
+
 function createPinIcon(state) {
   return L.divIcon({
     className: "",
@@ -357,6 +406,32 @@ function showPosition(position) {
   const accuracy = position.coords.accuracy;
 
   const point = [latitude, longitude];
+  
+  // 移動・停止を判定
+  if (lastMovingPoint === null) {
+    lastMovingPoint = point;
+    startStopTimer(point);
+  } else {
+    const distance = calculateDistance(
+      lastMovingPoint,
+      point
+    );
+
+    if (distance >= MOVE_DISTANCE) {
+      // 移動したので停止タイマーを解除
+      lastMovingPoint = point;
+      stopPinPlaced = false;
+
+      if (stopTimer !== null) {
+        clearTimeout(stopTimer);
+        stopTimer = null;
+      }
+
+      // 次に停止した場所を記録する
+      startStopTimer(point);
+    }
+  }
+
 
   coords.textContent =
     "緯度：" + latitude.toFixed(6) +
@@ -791,6 +866,21 @@ function() {
     saveLocations();
 
     route.setLatLngs([]);
+    
+    // 停止した場所のピンをすべて消す
+    stoppedMarkers.forEach(function(pin) {
+      map.removeLayer(pin);
+    });
+
+    stoppedMarkers = [];
+    lastMovingPoint = null;
+    stopPinPlaced = false;
+
+    if (stopTimer !== null) {
+      clearTimeout(stopTimer);
+      stopTimer = null;
+    }
+
 
     if (marker !== null) {
       map.removeLayer(marker);
