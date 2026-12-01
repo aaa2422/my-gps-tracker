@@ -185,7 +185,7 @@ button:disabled {
 </div>
 
 <header>
-  <h1>My GPS Tracker</h1>
+  <h1>ナイスmap</h1>
 </header>
 
 <main>
@@ -535,13 +535,13 @@ function handleMotion(event) {
 
   const now = Date.now();
 
-  if (previousMagnitude === null) {
+  if (!stepCountingEnabled) {
   previousMagnitude = magnitude;
   return;
 }
 
-// 停止中は歩数を数えない
-if (!stepCountingEnabled) {
+if (previousMagnitude === null) {
+  previousMagnitude = magnitude;
   return;
 }
 
