@@ -298,6 +298,24 @@ L.tileLayer(
 ).addTo(map);
 
 let marker = null;
+  let pinState = "waiting";
+
+function createPinIcon(state) {
+  return L.divIcon({
+    className: "",
+    html: '<div class="gps-pin ' + state + '"></div>',
+    iconSize: [20, 20],
+    iconAnchor: [10, 10]
+  });
+}
+
+function updatePinColor(state) {
+  pinState = state;
+
+  if (marker !== null) {
+    marker.setIcon(createPinIcon(state));
+  }
+}
 let accuracyCircle = null;
 
 let route = L.polyline([], {
@@ -348,9 +366,11 @@ function showPosition(position) {
   status.textContent = "GPS取得中";
 
   if (marker === null) {
-    marker = L.marker(point)
-      .addTo(map)
-      .bindPopup("現在地");
+  marker = L.marker(point, {
+    icon: createPinIcon(pinState)
+  })
+    .addTo(map)
+    .bindPopup("現在地");
   } else {
     marker.setLatLng(point);
   }
@@ -454,6 +474,7 @@ const motionButton = document.getElementById("motionButton");
 
 let steps = 0;
 let motionStarted = false;
+let stepCountingEnabled = false;
 
 let lastStepTime = 0;
 let lastMotionTime = 0;
@@ -476,6 +497,8 @@ function updateStepCount() {
 function setActivityState(state, message) {
   activity.className = state;
   activity.textContent = message;
+
+  updatePinColor(state);
 }
 
 /* 加速度センサーの処理 */
@@ -773,7 +796,9 @@ if (locations.length > 0) {
   const last =
     savedPoints[savedPoints.length - 1];
 
-  marker = L.marker(last).addTo(map);
+  marker = L.marker(last, {
+  icon: createPinIcon("still")
+}).addTo(map);
 
   map.setView(last, 16);
 }
