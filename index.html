@@ -458,6 +458,9 @@ document.getElementById("start").onclick = function() {
 /* GPS停止 */
 
 document.getElementById("stop").onclick = function() {
+
+  stepCountingEnabled = false;
+
   if (watchId !== null) {
     navigator.geolocation.clearWatch(watchId);
   }
@@ -467,7 +470,9 @@ document.getElementById("stop").onclick = function() {
   document.getElementById("start").disabled = false;
   document.getElementById("stop").disabled = true;
 
-  status.textContent = "GPS停止";
+  setActivityState("still", "🧍 停止中");
+
+  status.textContent = "GPS・歩数カウント停止";
 };
 
 /* =========================
@@ -530,6 +535,9 @@ function handleMotion(event) {
 
   if (previousMagnitude === null) {
     previousMagnitude = magnitude;
+    if (!stepCountingEnabled) {
+  return;
+  }
     return;
   }
 
@@ -700,8 +708,20 @@ async function() {
             (direction + 360) % 360
           );
 
-          compass.textContent =
-            "方位：" + direction + "°";
+        let directionName = "";
+
+        if (direction >= 315 || direction < 45) {
+       directionName = "北";
+        } else if (direction >= 45 && direction < 135) {
+        directionName = "東";
+        } else if (direction >= 135 && direction < 225) {
+        directionName = "南";
+} else {
+  directionName = "西";
+}
+
+compass.textContent =
+  "方位：" + direction + "°（" + directionName + "）";
         }
       },
       true
