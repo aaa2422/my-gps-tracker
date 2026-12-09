@@ -334,7 +334,6 @@ function calculateDistance(a, b) {
   );
 }
 
-function startStopTimer(point) {
 
 function startStopTimer(point) {
   if (stopTimer !== null) {
@@ -347,55 +346,47 @@ function startStopTimer(point) {
   stopTimer = setTimeout(function() {
     if (stopPinPlaced) return;
 
+    // 停止時間の基準を保存
+    const thisStopStartTime = stopStartTime;
+
     const stoppedPin = L.marker(currentStopPoint)
       .addTo(map);
 
-    stoppedPin.bindPopup(function() {
+    function getStopTime() {
       const stoppedSeconds = Math.floor(
-        (Date.now() - stopStartTime) / 1000
+        (Date.now() - thisStopStartTime) / 1000
       );
 
       const minutes = Math.floor(stoppedSeconds / 60);
       const seconds = stoppedSeconds % 60;
 
+      return minutes + "分 " + seconds + "秒";
+    }
+
+    stoppedPin.bindPopup(function() {
       return "<b>停止場所</b><br>" +
-        "停止時間：" +
-        minutes + "分 " +
-        seconds + "秒";
+        "停止時間：" + getStopTime();
     });
 
     stoppedMarkers.push(stoppedPin);
     stopPinPlaced = true;
 
-    stoppedPin.openPopup();
+    // クリックしたときに表示
+    stoppedPin.on("popupopen", function() {
+      const popupTimer = setInterval(function() {
+        if (!stoppedPin.isPopupOpen()) {
+          clearInterval(popupTimer);
+          return;
+        }
 
-    // 開いている間、1秒ごとに表示を更新
-    const updateTimer = setInterval(function() {
-      if (!map.hasLayer(stoppedPin)) {
-        clearInterval(updateTimer);
-        return;
-      }
-
-      if (stoppedPin.isPopupOpen()) {
-        stoppedPin.setPopupContent(function() {
-          const stoppedSeconds = Math.floor(
-            (Date.now() - stopStartTime) / 1000
-          );
-
-          const minutes = Math.floor(stoppedSeconds / 60);
-          const seconds = stoppedSeconds % 60;
-
-          return "<b>停止場所</b><br>" +
-            "停止時間：" +
-            minutes + "分 " +
-            seconds + "秒";
-        });
-      }
-    }, 1000);
-
-    stoppedPin.on("popupclose", function() {
-      clearInterval(updateTimer);
+        stoppedPin.setPopupContent(
+          "<b>停止場所</b><br>" +
+          "停止時間：" + getStopTime()
+        );
+      }, 1000);
     });
+
+    stoppedPin.openPopup();
 
   }, STOP_SECONDS * 1000);
 }
