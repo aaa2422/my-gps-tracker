@@ -471,7 +471,7 @@ let stopPinPlaced = false;
 let stopStartTime = null;
 let currentStopPoint = null;
 
-const STOP_SECONDS = 60;
+const STOP_SECONDS = 10;//10s止まればピンを指す判断
 const MOVE_DISTANCE = 10; // 10m以上動いたら移動と判断
 
 function calculateDistance(a, b) {
