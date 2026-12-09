@@ -1302,9 +1302,11 @@ async function startNavigation() {
       .addTo(navigationRouteLayer);
 
     // ルート全体を表示
-    map.fitBounds(routeLine.getBounds(), {
-      padding: [40, 40]
-    });
+    userMovedMap = true;
+
+map.fitBounds(routeLine.getBounds(), {
+  padding: [40, 40]
+});
 
     // 案内ステップを保存
     navigationSteps = route.legs.flatMap(
@@ -1369,13 +1371,8 @@ function updateNavigationProgress(point) {
     document.getElementById("navigationInstruction").textContent =
       "🎉 目的地に到着しました！";
 
-    const remainingDistance = navigationSteps
-  .slice(currentNavigationStep)
-  .reduce((total, s) => total + (s.distance || 0), 0);
-
-document.getElementById("navigationDistance").textContent =
-  "次の案内まで：" + formatDistance(nextDistance) +
-  "\nルート残り（概算）：" + formatDistance(remainingDistance);
+    document.getElementById("navigationDistance").textContent =
+  "目的地に到着しました";
 
     navigationActive = false;
     return;
