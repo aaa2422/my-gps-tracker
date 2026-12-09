@@ -335,19 +335,36 @@ function calculateDistance(a, b) {
 }
 
 function startStopTimer(point) {
+ function startStopTimer(point) {
   if (stopTimer !== null) {
     clearTimeout(stopTimer);
   }
 
+  stopStartTime = Date.now();
+  currentStopPoint = point;
+
   stopTimer = setTimeout(function() {
     if (stopPinPlaced) return;
 
-    const stoppedPin = L.marker(point)
+    const stoppedSeconds = Math.floor(
+      (Date.now() - stopStartTime) / 1000
+    );
+
+    const minutes = Math.floor(stoppedSeconds / 60);
+    const seconds = stoppedSeconds % 60;
+
+    const stoppedPin = L.marker(currentStopPoint)
       .addTo(map)
-      .bindPopup("ここで停止しました");
+      .bindPopup(
+        "<b>停止場所</b><br>" +
+        "停止時間：" +
+        minutes + "分 " +
+        seconds + "秒"
+      );
 
     stoppedMarkers.push(stoppedPin);
     stopPinPlaced = true;
+
   }, STOP_SECONDS * 1000);
 }
 
@@ -420,20 +437,20 @@ function showPosition(position) {
       point
     );
 
-    if (distance >= MOVE_DISTANCE) {
-      // 移動したので停止タイマーを解除
-      lastMovingPoint = point;
-      stopPinPlaced = false;
+   if (distance >= MOVE_DISTANCE) {
+  lastMovingPoint = point;
+  stopPinPlaced = false;
 
-      if (stopTimer !== null) {
-        clearTimeout(stopTimer);
-        stopTimer = null;
-      }
-
-      // 次に停止した場所を記録する
-      startStopTimer(point);
-    }
+  if (stopTimer !== null) {
+    clearTimeout(stopTimer);
+    stopTimer = null;
   }
+
+  stopStartTime = null;
+  currentStopPoint = null;
+
+  startStopTimer(point);
+}
 
 
   coords.textContent =
