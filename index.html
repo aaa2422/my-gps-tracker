@@ -197,6 +197,46 @@ button:disabled {
   <div id="status">GPS待機中</div>
 
   <div id="coords">現在地：未取得</div>
+  
+<div class="panel">
+  <h3>目的地までナビ</h3>
+
+  <input
+    id="destinationInput"
+    type="text"
+    placeholder="目的地を入力（例：大阪駅）"
+    style="width:100%; padding:12px; font-size:16px;"
+  >
+
+  <select
+    id="travelMode"
+    style="width:100%; padding:12px; margin-top:10px; font-size:16px;"
+  >
+    <option value="foot">徒歩</option>
+    <option value="bike">自転車</option>
+    <option value="car">車</option>
+  </select>
+
+  <button id="navigateButton">
+    案内開始
+  </button>
+
+  <button id="cancelNavigation">
+    案内終了
+  </button>
+
+  <div id="navigationStatus">
+    目的地を入力してください
+  </div>
+
+  <div id="navigationInstruction"
+       style="font-size:20px; font-weight:bold; margin-top:10px;">
+    案内待機中
+  </div>
+
+  <div id="navigationDistance"></div>
+</div>
+
 
   <div id="compass">方位：未取得</div>
 
@@ -540,6 +580,22 @@ let route = L.polyline([], {
 let watchId = null;
 let locations = [];
 
+// ナビゲーション用
+let currentPosition = null;
+let navigationRouteLayer = L.layerGroup().addTo(map);
+
+let navigationSteps = [];
+let currentNavigationStep = 0;
+let navigationDestination = null;
+let navigationActive = false;
+
+// 移動方法ごとのルートサーバー
+const ROUTING_SERVERS = {
+  foot: "https://routing.openstreetmap.de/routed-foot",
+  bike: "https://routing.openstreetmap.de/routed-bike",
+  car: "https://routing.openstreetmap.de/routed-car"
+};
+
 try {
   locations = JSON.parse(
     localStorage.getItem("gps_locations") || "[]"
@@ -571,6 +627,13 @@ function showPosition(position) {
   const accuracy = position.coords.accuracy;
 
   const point = [latitude, longitude];
+  // ナビ用の現在地を更新
+currentPosition = point;
+
+// ナビ中なら進行状況を更新
+if (navigationActive) {
+  updateNavigationProgress(point);
+}
   
   // 移動・停止を判定
   if (lastMovingPoint === null) {
@@ -1094,6 +1157,266 @@ if (locations.length > 0) {
 
   map.setView(last, 16);
 }
+
+/* =========================
+   目的地までのナビ機能
+========================= */
+
+// 距離を見やすく表示
+function formatDistance(meters) {
+  if (meters >= 1000) {
+    return (meters / 1000).toFixed(2) + " km";
+  }
+  return Math.round(meters) + " m";
+}
+
+// 曲がる方向を日本語にする
+function getNavigationText(step) {
+  const maneuver = step.maneuver;
+  const type = maneuver.type;
+  const modifier = maneuver.modifier || "";
+  const road = step.name ? "（" + step.name + "）" : "";
+
+  if (type === "arrive") return "目的地に到着しました！";
+  if (type === "depart") return "出発してください" + road;
+  if (type === "roundabout" || type === "rotary") {
+    return "ロータリーに入ってください" + road;
+  }
+  if (type === "merge") return "合流してください" + road;
+  if (type === "fork") return "分岐を" + modifier + "へ進んでください" + road;
+  if (type === "end of road") return "突き当たりを" + modifier + "へ進んでください" + road;
+  if (type === "new name") return "道なりに進んでください" + road;
+  if (type === "continue" || type === "notification") {
+    return "そのまま直進してください" + road;
+  }
+  if (type === "turn" || type === "on ramp" || type === "off ramp") {
+    const directions = {
+      left: "左",
+      right: "右",
+      "slight left": "少し左",
+      "slight right": "少し右",
+      "sharp left": "大きく左",
+      "sharp right": "大きく右",
+      uturn: "Uターン"
+    };
+
+    return (directions[modifier] || "案内された方向") +
+      "へ進んでください" + road;
+  }
+
+  return "そのまま進んでください" + road;
+}
+
+// 目的地までのルートを取得
+async function startNavigation() {
+  const destinationText =
+    document.getElementById("destinationInput").value.trim();
+
+  const mode =
+    document.getElementById("travelMode").value;
+
+  const status =
+    document.getElementById("navigationStatus");
+
+  if (!destinationText) {
+    alert("目的地を入力してください");
+    return;
+  }
+
+  if (!currentPosition) {
+    alert("先にGPS記録開始を押して現在地を取得してください");
+    return;
+  }
+
+  status.textContent = "目的地を検索しています...";
+
+  try {
+    // 目的地の住所を検索
+    const searchURL =
+      "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" +
+      encodeURIComponent(destinationText);
+
+    const searchResponse = await fetch(searchURL);
+
+    if (!searchResponse.ok) {
+      throw new Error("目的地の検索に失敗しました");
+    }
+
+    const searchData = await searchResponse.json();
+
+    if (searchData.length === 0) {
+      throw new Error("目的地が見つかりませんでした");
+    }
+
+    const destination = [
+      Number(searchData[0].lat),
+      Number(searchData[0].lon)
+    ];
+
+    navigationDestination = destination;
+
+    status.textContent = "ルートを検索しています...";
+
+    // 移動方法に応じたルート検索
+    const server = ROUTING_SERVERS[mode];
+
+    const routeURL =
+      server + "/route/v1/driving/" +
+      currentPosition[1] + "," + currentPosition[0] + ";" +
+      destination[1] + "," + destination[0] +
+      "?steps=true&geometries=geojson&overview=full";
+
+    const routeResponse = await fetch(routeURL);
+
+    if (!routeResponse.ok) {
+      throw new Error("ルートを取得できませんでした");
+    }
+
+    const routeData = await routeResponse.json();
+
+    if (routeData.code !== "Ok" ||
+        !routeData.routes ||
+        routeData.routes.length === 0) {
+      throw new Error("この目的地へのルートが見つかりません");
+    }
+
+    const route = routeData.routes[0];
+
+    // 前のルートを消す
+    navigationRouteLayer.clearLayers();
+
+    // ルートを地図に表示
+    const routePoints = route.geometry.coordinates.map(
+      coordinate => [coordinate[1], coordinate[0]]
+    );
+
+    const routeLine = L.polyline(routePoints, {
+      color: "#2563eb",
+      weight: 7,
+      opacity: 0.85
+    }).addTo(navigationRouteLayer);
+
+    // 目的地マーカー
+    L.marker(destination)
+      .bindPopup("目的地：" + searchData[0].display_name)
+      .addTo(navigationRouteLayer);
+
+    // ルート全体を表示
+    map.fitBounds(routeLine.getBounds(), {
+      padding: [40, 40]
+    });
+
+    // 案内ステップを保存
+    navigationSteps = route.legs.flatMap(
+      leg => leg.steps
+    );
+
+    currentNavigationStep = 0;
+    navigationActive = true;
+
+    // 所要時間と距離
+    status.textContent =
+      "ルート設定完了：" +
+      formatDistance(route.distance) +
+      " / 約" +
+      Math.ceil(route.duration / 60) +
+      "分";
+
+    updateNavigationProgress(currentPosition);
+
+  } catch (error) {
+    status.textContent = error.message;
+    console.error("ナビエラー", error);
+  }
+}
+
+// GPSでナビの進み具合を確認
+function updateNavigationProgress(point) {
+  if (!navigationActive || navigationSteps.length === 0) {
+    return;
+  }
+
+  const step = navigationSteps[currentNavigationStep];
+
+  if (!step) return;
+
+  const maneuverLocation = step.maneuver.location;
+
+  const targetPoint = [
+    maneuverLocation[1],
+    maneuverLocation[0]
+  ];
+
+  const distance = calculateDistance(point, targetPoint);
+
+  // 次の案内地点まで25m以内なら次の案内へ
+  if (
+    distance < 25 &&
+    currentNavigationStep < navigationSteps.length - 1
+  ) {
+    currentNavigationStep++;
+  }
+
+  const currentStep = navigationSteps[currentNavigationStep];
+
+  if (!currentStep) return;
+
+  // 到着判定
+  const destinationDistance =
+    calculateDistance(point, navigationDestination);
+
+  if (destinationDistance < 25) {
+    document.getElementById("navigationInstruction").textContent =
+      "🎉 目的地に到着しました！";
+
+    const remainingDistance = navigationSteps
+  .slice(currentNavigationStep)
+  .reduce((total, s) => total + (s.distance || 0), 0);
+
+document.getElementById("navigationDistance").textContent =
+  "次の案内まで：" + formatDistance(nextDistance) +
+  "\nルート残り（概算）：" + formatDistance(remainingDistance);
+
+    navigationActive = false;
+    return;
+  }
+
+  const nextLocation = currentStep.maneuver.location;
+
+  const nextDistance = calculateDistance(point, [
+    nextLocation[1],
+    nextLocation[0]
+  ]);
+
+  document.getElementById("navigationInstruction").textContent =
+    getNavigationText(currentStep);
+
+  document.getElementById("navigationDistance").textContent =
+    "次の案内まで：" + formatDistance(nextDistance);
+}
+
+// 案内開始ボタン
+document.getElementById("navigateButton").onclick =
+  startNavigation;
+
+// 案内終了ボタン
+document.getElementById("cancelNavigation").onclick =
+  function() {
+    navigationActive = false;
+    navigationSteps = [];
+    currentNavigationStep = 0;
+    navigationDestination = null;
+
+    navigationRouteLayer.clearLayers();
+
+    document.getElementById("navigationStatus").textContent =
+      "ナビを終了しました";
+
+    document.getElementById("navigationInstruction").textContent =
+      "案内待機中";
+
+    document.getElementById("navigationDistance").textContent = "";
+  };
 
 saveLocations();
 updateStepCount();
