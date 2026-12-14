@@ -215,8 +215,26 @@ button:disabled {
     <option value="foot">徒歩</option>
     <option value="bike">自転車</option>
     <option value="car">車</option>
+    <option value="taxi">タクシー</option>
   </select>
+  <div id="taxiFareOptions" style="display:none; margin-top:10px;">
 
+    <label>道路の種類</label>
+    <select id="taxiRoadType"
+      style="width:100%; padding:12px; margin-top:5px;">
+      <option value="ordinary">下道を利用</option>
+      <option value="highway">高速道路を利用する想定</option>
+    </select>
+
+    <label style="display:block; margin-top:10px;">渋滞の程度</label>
+    <select id="taxiTraffic"
+      style="width:100%; padding:12px; margin-top:5px;">
+      <option value="normal">通常</option>
+      <option value="light">少し渋滞</option>
+      <option value="heavy">激しい渋滞</option>
+    </select>
+
+  </div>
   <button id="navigateButton">
     案内開始
   </button>
@@ -235,6 +253,11 @@ button:disabled {
   </div>
 
   <div id="navigationDistance"></div>
+  <div id="taxiFareEstimate"
+     style="display:none; margin-top:12px; padding:12px;
+     background:#fff7ed; border:1px solid #fdba74;
+     border-radius:10px; line-height:1.7;">
+</div>
 </div>
 
 
@@ -428,13 +451,13 @@ const icon = L.divIcon({
       justify-content:center;
       font-size:45px;
       box-shadow:0 3px 8px rgba(0,0,0,0.6);
-    ">🚦</div>
+    ">🚦</div> 
   `,
   iconSize: [70, 70],
   iconAnchor: [35, 35]
 });
 
-
+//ここで信号の表示してる
       L.marker(
         [signal.lat, signal.lon],
         { icon: icon }
@@ -595,8 +618,192 @@ let navigationActive = false;
 const ROUTING_SERVERS = {
   foot: "https://routing.openstreetmap.de/routed-foot",
   bike: "https://routing.openstreetmap.de/routed-bike",
-  car: "https://routing.openstreetmap.de/routed-car"
+  car: "https://routing.openstreetmap.de/routed-car",
+  taxi: "https://routing.openstreetmap.de/routed-car"
 };
+
+/* =========================
+   タクシー料金概算機能
+========================= */
+
+// 代表的な地域の普通車料金（概算用）
+const TAXI_FARES = [
+  {
+    prefecture: "東京都",
+    initial: 500,
+    initialDistance: 1000,
+    addDistance: 232,
+    addFare: 100,
+    timeSeconds: 85
+  },
+  {
+    prefecture: "大阪府",
+    initial: 600,
+    initialDistance: 1200,
+    addDistance: 231,
+    addFare: 100,
+    timeSeconds: 85
+  },
+  {
+    prefecture: "福岡県",
+    initial: 600,
+    initialDistance: 1100,
+    addDistance: 287,
+    addFare: 100,
+    timeSeconds: 105
+  },
+  {
+    prefecture: "北海道",
+    initial: 600,
+    initialDistance: 1050,
+    addDistance: 272,
+    addFare: 100,
+    timeSeconds: 100
+  },
+  {
+    prefecture: "神奈川県",
+    initial: 500,
+    initialDistance: 1000,
+    addDistance: 214,
+    addFare: 100,
+    timeSeconds: 80
+  },
+  {
+    prefecture: "愛知県",
+    initial: 500,
+    initialDistance: 910,
+    addDistance: 232,
+    addFare: 100,
+    timeSeconds: 85
+  }
+];
+
+// 料金表示の切り替え
+document.getElementById("travelMode").addEventListener(
+  "change",
+  function() {
+    const isTaxi = this.value === "taxi";
+
+    document.getElementById("taxiFareOptions").style.display =
+      isTaxi ? "block" : "none";
+
+    document.getElementById("taxiFareEstimate").style.display =
+      "none";
+  }
+);
+
+// 現在地の都道府県を取得
+async function getTaxiPrefecture(point) {
+  try {
+    const url =
+      "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
+      point[0] + "&lon=" + point[1];
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("地域取得失敗");
+    }
+
+    const data = await response.json();
+
+    return data.address?.state || "";
+
+  } catch (error) {
+    console.error("地域取得エラー", error);
+    return "";
+  }
+}
+
+// 地域に合った料金設定を取得
+function getTaxiFareSetting(prefecture) {
+  return TAXI_FARES.find(
+    fare => prefecture.includes(fare.prefecture)
+  ) || {
+    initial: 600,
+    initialDistance: 1000,
+    addDistance: 250,
+    addFare: 100,
+    timeSeconds: 90
+  };
+}
+
+// タクシー料金を計算
+async function calculateTaxiFare(distance, duration, point) {
+
+  const display =
+    document.getElementById("taxiFareEstimate");
+
+  const prefecture = await getTaxiPrefecture(point);
+  const fare = getTaxiFareSetting(prefecture);
+
+  // 距離料金
+  let distanceFare = fare.initial;
+
+  if (distance > fare.initialDistance) {
+    distanceFare +=
+      Math.ceil(
+        (distance - fare.initialDistance) / fare.addDistance
+      ) * fare.addFare;
+  }
+
+  // 渋滞による時間料金の概算
+  const traffic =
+    document.getElementById("taxiTraffic").value;
+
+  let slowRate = 0.15;
+
+  if (traffic === "light") slowRate = 0.30;
+  if (traffic === "heavy") slowRate = 0.50;
+
+  const slowSeconds = duration * slowRate;
+
+  const timeFare =
+    Math.floor(slowSeconds / fare.timeSeconds) *
+    fare.addFare;
+
+  // 深夜料金
+  const hour = new Date().getHours();
+  const isNight = hour >= 22 || hour < 5;
+
+  let subtotal = distanceFare + timeFare;
+
+  let nightFare = 0;
+
+  if (isNight) {
+    nightFare = Math.round(subtotal * 0.2);
+  }
+
+  // 高速料金の概算
+  const roadType =
+    document.getElementById("taxiRoadType").value;
+
+  let highwayFare = 0;
+
+  if (roadType === "highway") {
+    highwayFare = Math.ceil(
+      (distance / 1000 * 25 + 150) / 10
+    ) * 10;
+  }
+
+  const total =
+    subtotal + nightFare + highwayFare;
+
+  display.style.display = "block";
+
+  display.innerHTML =
+    "<b>🚕 タクシー料金の概算</b><br>" +
+    "地域：" + (prefecture || "地域不明・標準概算") + "<br>" +
+    "走行距離：約" + (distance / 1000).toFixed(2) + " km<br>" +
+    "距離料金：約" + distanceFare.toLocaleString() + "円<br>" +
+    "渋滞による時間料金：約" + timeFare.toLocaleString() + "円<br>" +
+    "深夜料金：約" + nightFare.toLocaleString() + "円<br>" +
+    "高速料金：約" + highwayFare.toLocaleString() + "円<br>" +
+    "<hr>" +
+    "<b style='font-size:22px;'>合計：約" +
+    total.toLocaleString() + "円</b><br>" +
+    "<small>※概算です。実際の運賃・高速料金とは異なる場合があります。</small>";
+}
 
 try {
   locations = JSON.parse(
@@ -1325,6 +1532,17 @@ map.fitBounds(routeLine.getBounds(), {
       " / 約" +
       Math.ceil(route.duration / 60) +
       "分";
+        // タクシーの場合は料金を計算
+    if (mode === "taxi") {
+      await calculateTaxiFare(
+        route.distance,
+        route.duration,
+        currentPosition
+      );
+    } else {
+      document.getElementById("taxiFareEstimate").style.display =
+        "none";
+    }
 
     updateNavigationProgress(currentPosition);
 
@@ -1415,6 +1633,8 @@ document.getElementById("cancelNavigation").onclick =
       "案内待機中";
 
     document.getElementById("navigationDistance").textContent = "";
+        document.getElementById("taxiFareEstimate").style.display =
+      "none";
   };
 
 saveLocations();
