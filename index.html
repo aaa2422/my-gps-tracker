@@ -472,7 +472,7 @@ let loadedTrafficBounds = null;
 async function loadTrafficLights() {
 
   // ズームが小さいときは取得しない
-  if (map.getZoom() < 14) return;
+  if (map.getZoom() < 12) return;
 
   const bounds = map.getBounds();
 
