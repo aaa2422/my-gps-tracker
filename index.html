@@ -170,19 +170,26 @@ button:disabled {
 <!-- パスワード画面 -->
 
 <div id="loginScreen">
-  <h2>お前の位置を把握するあぷり</h2>
-  <p>パスワードを入力してください</p>
+  <h2>ナイスmap</h2>
+  <p id="loginMessage">パスワードを設定してください</p>
 
   <input
     id="passwordInput"
     type="password"
-    placeholder="パスワード"
+    placeholder="パスワード（6文字以上）"
   >
 
-  <button id="loginButton">ログイン</button>
+  <input
+    id="confirmPasswordInput"
+    type="password"
+    placeholder="確認用パスワード"
+  >
+
+  <button id="loginButton">パスワードを設定</button>
 
   <p id="loginError"></p>
 </div>
+
 
 <header>
   <h1>ナイスmap</h1>
@@ -300,7 +307,13 @@ button:disabled {
   <button id="export">CSV保存</button>
 
   <button id="clear">記録消去</button>
+<hr>
 
+<h3>アプリ設定</h3>
+
+<button id="changePasswordButton">
+  パスワードを変更
+</button>
 </div>
 </main>
 
@@ -314,32 +327,98 @@ button:disabled {
 ========================= */
 
 // 自分のパスワードに変更
-const MY_PASSWORD = "map223";
 
-document.getElementById("loginButton").onclick =
-  checkPassword;
+const PASSWORD_KEY = "niceMapPasswordHash";
 
-document.getElementById("passwordInput").addEventListener(
-  "keydown",
-  function(event) {
-    if (event.key === "Enter") {
-      checkPassword();
-    }
-  }
-);
+const passwordInput =
+  document.getElementById("passwordInput");
 
-function checkPassword() {
-  const input =
-    document.getElementById("passwordInput").value;
+const confirmPasswordInput =
+  document.getElementById("confirmPasswordInput");
 
-  if (input === MY_PASSWORD) {
-    document.getElementById("loginScreen").style.display =
-      "none";
+const loginButton =
+  document.getElementById("loginButton");
+
+const loginMessage =
+  document.getElementById("loginMessage");
+
+const loginError =
+  document.getElementById("loginError");
+
+let isFirstSetup = false;
+
+// パスワードをハッシュ化
+async function hashPassword(password) {
+  const data = new TextEncoder().encode(password);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+
+  return Array.from(new Uint8Array(hash))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+// 起動時の画面設定
+function initializeLogin() {
+  isFirstSetup = !localStorage.getItem(PASSWORD_KEY);
+
+  if (isFirstSetup) {
+    loginMessage.textContent = "最初のパスワードを設定してください";
+    loginButton.textContent = "パスワードを設定";
+    confirmPasswordInput.style.display = "block";
   } else {
-    document.getElementById("loginError").textContent =
-      "パスワード違うょょょ～";
+    loginMessage.textContent = "パスワードを入力してください";
+    loginButton.textContent = "ログイン";
+    confirmPasswordInput.style.display = "none";
   }
 }
+
+// ログイン・初回設定
+async function checkPassword() {
+  const password = passwordInput.value;
+
+  loginError.textContent = "";
+
+  if (password.length < 6) {
+    loginError.textContent = "6文字以上で入力してください";
+    return;
+  }
+
+  if (isFirstSetup) {
+    if (password !== confirmPasswordInput.value) {
+      loginError.textContent = "確認用パスワードが一致しません";
+      return;
+    }
+
+    const hash = await hashPassword(password);
+    localStorage.setItem(PASSWORD_KEY, hash);
+
+    alert("パスワードを設定しました！");
+    document.getElementById("loginScreen").style.display = "none";
+    return;
+  }
+
+  const savedHash = localStorage.getItem(PASSWORD_KEY);
+  const inputHash = await hashPassword(password);
+
+  if (inputHash === savedHash) {
+    document.getElementById("loginScreen").style.display = "none";
+  } else {
+    loginError.textContent = "パスワードが違います";
+  }
+}
+
+loginButton.onclick = checkPassword;
+
+passwordInput.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") checkPassword();
+});
+
+confirmPasswordInput.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") checkPassword();
+});
+
+initializeLogin();
+
 
 /* =========================
    GPS Tracker
@@ -438,29 +517,32 @@ async function loadTrafficLights() {
     data.elements.forEach(function(signal) {
 
       
+
 const icon = L.divIcon({
   className: "",
   html: `
     <div style="
       width:30px;
       height:60px;
+      box-sizing:border-box;
       background:#222;
-      border:12px solid white;
-      border-radius:70px;
+      border:3px solid white;
+      border-radius:8px;
       display:flex;
       flex-direction:column;
       align-items:center;
       justify-content:space-evenly;
-      box-shadow:0 5px 20px rgba(0,0,0,0.7);
+      box-shadow:0 2px 6px rgba(0,0,0,0.7);
     ">
-      <div style="width:18px;height:18px;background:red;border-radius:50%;"></div>
-      <div style="width:18px;height:18px;background:yellow;border-radius:50%;"></div>
-      <div style="width:18px;height:18px;background:#00ff00;border-radius:50%;"></div>
+      <div style="width:14px;height:14px;background:#ff2222;border-radius:50%;"></div>
+      <div style="width:14px;height:14px;background:#ffeb00;border-radius:50%;"></div>
+      <div style="width:14px;height:14px;background:#00e65c;border-radius:50%;"></div>
     </div>
   `,
   iconSize: [30, 60],
-iconAnchor: [15, 30]
+  iconAnchor: [15, 30]
 });
+
 //ここで信号の表示してる
       L.marker(
         [signal.lat, signal.lon],
@@ -489,7 +571,7 @@ iconAnchor: [15, 30]
 
 // 地図を移動・拡大したときに取得
 map.on("moveend", loadTrafficLights);
-
+map.whenReady(loadTrafficLights);
 /* 停止した場所のピン */
 
 let stoppedMarkers = [];
@@ -1474,10 +1556,10 @@ async function startNavigation() {
     const server = ROUTING_SERVERS[mode];
 
     const routeURL =
-      server + "/route/v1/driving/" +
-      currentPosition[1] + "," + currentPosition[0] + ";" +
-      destination[1] + "," + destination[0] +
-      "?steps=true&geometries=geojson&overview=full";
+  server + "/route/v1/driving/" +
+  currentPosition[1] + "," + currentPosition[0] + ";" +
+  destination[1] + "," + destination[0] +
+  "?steps=true&geometries=geojson&overview=full";
 
     const routeResponse = await fetch(routeURL);
 
@@ -1640,6 +1722,45 @@ document.getElementById("cancelNavigation").onclick =
         document.getElementById("taxiFareEstimate").style.display =
       "none";
   };
+  
+/* パスワード変更 */
+
+document.getElementById("changePasswordButton").onclick =
+async function() {
+
+  const current = prompt("現在のパスワードを入力してください");
+  if (current === null) return;
+
+  const savedHash = localStorage.getItem(PASSWORD_KEY);
+  const currentHash = await hashPassword(current);
+
+  if (currentHash !== savedHash) {
+    alert("現在のパスワードが違います");
+    return;
+  }
+
+  const newPassword = prompt("新しいパスワードを入力してください（6文字以上）");
+  if (newPassword === null) return;
+
+  if (newPassword.length < 6) {
+    alert("6文字以上にしてください");
+    return;
+  }
+
+  const confirmPassword = prompt("新しいパスワードをもう一度入力してください");
+  if (confirmPassword === null) return;
+
+  if (newPassword !== confirmPassword) {
+    alert("新しいパスワードが一致しません");
+    return;
+  }
+
+  const newHash = await hashPassword(newPassword);
+  localStorage.setItem(PASSWORD_KEY, newHash);
+
+  alert("パスワードを変更しました！");
+};
+
 
 saveLocations();
 updateStepCount();
