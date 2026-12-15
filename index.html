@@ -226,14 +226,20 @@ button:disabled {
   </select>
   <div id="taxiFareOptions" style="display:none; margin-top:10px;">
 
-    <label>道路の種類</label>
-    <select id="taxiRoadType"
-      style="width:100%; padding:12px; margin-top:5px;">
-      <option value="ordinary">下道を利用</option>
-      <option value="highway">高速道路を利用する想定</option>
-    </select>
+   
+<label for="taxiRoadType">道路の種類</label>
+<select
+  id="taxiRoadType"
+  style="width:100%; padding:12px; margin-top:5px;"
+>
+  <option value="ordinary">下道を利用</option>
+  <option value="highway">高速道路を利用する想定</option>
+</select>
 
-    <label style="display:block; margin-top:10px;">渋滞の程度</label>
+
+    <label for="taxiTraffic" style="display:block; margin-top:10px;">
+  渋滞の程度
+</label>
     <select id="taxiTraffic"
       style="width:100%; padding:12px; margin-top:5px;">
       <option value="normal">通常</option>
