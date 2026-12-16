@@ -529,7 +529,17 @@ async function loadTrafficLights() {
       throw new Error("取得失敗: " + response.status);
     }
 
-    const data = await response.json();
+    const text = await response.text();
+
+console.log("信号機サーバーの返答:", text);
+
+let data;
+
+try {
+  data = JSON.parse(text);
+} catch (error) {
+  throw new Error("サーバーからJSON以外のデータが返されました");
+}
 
     trafficLightLayer.clearLayers();
 
