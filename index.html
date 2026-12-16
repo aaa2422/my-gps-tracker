@@ -577,7 +577,11 @@ const icon = L.divIcon({
 
 // 地図を移動・拡大したときに取得
 map.on("moveend", loadTrafficLights);
-map.whenReady(loadTrafficLights);
+map.on("zoomend", loadTrafficLights);
+
+map.whenReady(function() {
+  loadTrafficLights();
+});
 /* 停止した場所のピン */
 
 let stoppedMarkers = [];
