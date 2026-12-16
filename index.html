@@ -607,18 +607,6 @@ async function loadTrafficLights() {
   }
 }
 
-    loadedTrafficBounds = bounds;
-
-    console.log("信号機取得成功：" + data.elements.length + "件");
-
-  } catch (error) {
-    console.error("信号機の取得に失敗しました", error);
-
-  } finally {
-    trafficRequesting = false;
-  }
-}
-
 
 // 地図を移動・拡大したときに取得
 map.on("moveend", loadTrafficLights);
