@@ -473,12 +473,22 @@ let trafficLightLayer = L.layerGroup().addTo(map);
 
 // 取得済みの範囲
 let loadedTrafficBounds = null;
+// 通信の重複防止
+let trafficRequesting = false;
+let lastTrafficRequest = 0;
+// 信号機を取得
 
 // 信号機を取得
 async function loadTrafficLights() {
 
   // ズームが小さいときは取得しない
   if (map.getZoom() < 12) return;
+
+  // 通信中なら取得しない
+  if (trafficRequesting) return;
+
+  // 60秒以内なら再取得しない
+  if (Date.now() - lastTrafficRequest < 60000) return;
 
   const bounds = map.getBounds();
 
@@ -502,6 +512,9 @@ async function loadTrafficLights() {
     out body;
   `;
 
+  trafficRequesting = true;
+  lastTrafficRequest = Date.now();
+
   try {
 
     const response = await fetch(
@@ -513,7 +526,7 @@ async function loadTrafficLights() {
     );
 
     if (!response.ok) {
-      throw new Error("取得失敗");
+      throw new Error("取得失敗: " + response.status);
     }
 
     const data = await response.json();
@@ -522,34 +535,31 @@ async function loadTrafficLights() {
 
     data.elements.forEach(function(signal) {
 
-      
+      const icon = L.divIcon({
+        className: "",
+        html: `
+          <div style="
+            width:30px;
+            height:60px;
+            box-sizing:border-box;
+            background:#222;
+            border:3px solid white;
+            border-radius:8px;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:space-evenly;
+            box-shadow:0 2px 6px rgba(0,0,0,0.7);
+          ">
+            <div style="width:14px;height:14px;background:#ff2222;border-radius:50%;"></div>
+            <div style="width:14px;height:14px;background:#ffeb00;border-radius:50%;"></div>
+            <div style="width:14px;height:14px;background:#00e65c;border-radius:50%;"></div>
+          </div>
+        `,
+        iconSize: [30, 60],
+        iconAnchor: [15, 30]
+      });
 
-const icon = L.divIcon({
-  className: "",
-  html: `
-    <div style="
-      width:30px;
-      height:60px;
-      box-sizing:border-box;
-      background:#222;
-      border:3px solid white;
-      border-radius:8px;
-      display:flex;
-      flex-direction:column;
-      align-items:center;
-      justify-content:space-evenly;
-      box-shadow:0 2px 6px rgba(0,0,0,0.7);
-    ">
-      <div style="width:14px;height:14px;background:#ff2222;border-radius:50%;"></div>
-      <div style="width:14px;height:14px;background:#ffeb00;border-radius:50%;"></div>
-      <div style="width:14px;height:14px;background:#00e65c;border-radius:50%;"></div>
-    </div>
-  `,
-  iconSize: [30, 60],
-  iconAnchor: [15, 30]
-});
-
-//ここで信号の表示してる
       L.marker(
         [signal.lat, signal.lon],
         { icon: icon }
@@ -561,19 +571,19 @@ const icon = L.divIcon({
 
     loadedTrafficBounds = bounds;
 
-    console.log(
-      "信号機取得：" + data.elements.length + "件"
-    );
+    console.log("信号機取得：" + data.elements.length + "件");
 
   } catch (error) {
 
-    console.error(
-      "信号機の取得に失敗しました",
-      error
-    );
+    console.error("信号機の取得に失敗しました", error);
+
+  } finally {
+
+    trafficRequesting = false;
 
   }
 }
+
 
 // 地図を移動・拡大したときに取得
 map.on("moveend", loadTrafficLights);
