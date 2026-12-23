@@ -1550,10 +1550,46 @@ async function startNavigation() {
     return;
   }
 
-  if (!currentPosition) {
-    alert("先にGPS記録開始を押して現在地を取得してください");
+  // 現在地が取得できていない場合はGPSを取得する
+if (!currentPosition) {
+  if (!window.isSecureContext) {
+    alert("位置情報を取得するにはHTTPS接続が必要です");
     return;
   }
+
+  if (!navigator.geolocation) {
+    alert("このブラウザは位置情報に対応していません");
+    return;
+  }
+
+  status.textContent = "現在地を取得しています...";
+
+  try {
+    const position = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        resolve,
+        reject,
+        {
+          enableHighAccuracy: true,
+          maximumAge: 0,
+          timeout: 20000
+        }
+      );
+    });
+
+    currentPosition = [
+      position.coords.latitude,
+      position.coords.longitude
+    ];
+
+    status.textContent = "現在地を取得しました";
+
+  } catch (error) {
+    alert("位置情報を取得できませんでした。位置情報を許可してください。");
+    status.textContent = "位置情報の取得に失敗しました";
+    return;
+  }
+}
 
   status.textContent = "目的地を検索しています...";
 
