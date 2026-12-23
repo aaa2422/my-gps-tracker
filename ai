@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ナイスmap AI</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #f3f6fb;
+  color: #222;
+}
+
+header {
+  background: #1769d2;
+  color: white;
+  padding: 17px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+header button {
+  background: white;
+  color: #1769d2;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-weight: bold;
+}
+
+header h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+main {
+  max-width: 650px;
+  margin: auto;
+  padding: 15px;
+}
+
+#chat {
+  height: 55vh;
+  min-height: 300px;
+  overflow-y: auto;
+  background: white;
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 2px 8px #0001;
+}
+
+.message {
+  padding: 12px;
+  border-radius: 13px;
+  margin: 10px 0;
+  max-width: 90%;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.ai {
+  background: #e8f1ff;
+  margin-right: auto;
+}
+
+.user {
+  background: #d9f5df;
+  margin-left: auto;
+}
+
+#inputArea {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #bbb;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+button {
+  cursor: pointer;
+}
+
+#send {
+  background: #1769d2;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-weight: bold;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0;
+}
+
+.suggestions button {
+  background: white;
+  border: 1px solid #1769d2;
+  color: #1769d2;
+  border-radius: 20px;
+  padding: 8px 12px;
+}
+
+.place {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 13px;
+  margin: 12px 0;
+}
+
+.place h3 {
+  margin: 0 0 7px;
+  font-size: 17px;
+}
+
+.place button {
+  background: #16a34a;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 11px;
+  width: 100%;
+  font-weight: bold;
+  margin-top: 10px;
+}
+
+#status {
+  color: #666;
+  font-size: 13px;
+  margin: 10px 0;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <button onclick="location.href='index.html'">戻る</button>
+  <h2>🤖 ナイスmap AI</h2>
+</header>
+
+<main>
+  <div id="chat">
+    <div class="message ai">
+こんにちは！ナイスmap AIです。
+
+今日はどんな場所に行きたいですか？
+
+例えば、
+・近くのカフェに行きたい
+・静かな場所でゆっくりしたい
+・おいしいご飯を食べたい
+・観光できる場所を探したい
+
+気分や希望を自由に入力してください！
+    </div>
+  </div>
+
+  <div class="suggestions">
+    <button onclick="quickSend('近くのカフェに行きたい')">☕ カフェ</button>
+    <button onclick="quickSend('静かな場所でゆっくりしたい')">🌳 静かな場所</button>
+    <button onclick="quickSend('おいしいご飯を食べたい')">🍜 ご飯</button>
+    <button onclick="quickSend('観光できる場所に行きたい')">📍 観光</button>
+  </div>
+
+  <div id="status">位置情報を使って周辺の場所を検索します。</div>
+
+  <div id="inputArea">
+    <input id="userInput" placeholder="行きたい場所や気分を入力">
+    <button id="send" onclick="sendMessage()">送信</button>
+  </div>
+</main>
+
+<script>
+let currentGPS = null;
+
+const chat = document.getElementById("chat");
+const statusArea = document.getElementById("status");
+const input = document.getElementById("userInput");
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function quickSend(text) {
+  input.value = text;
+  sendMessage();
+}
+
+function getCategory(text) {
+  if (/カフェ|コーヒー|休憩|ゆっくり|静か/.test(text)) {
+    return "cafe";
+  }
+
+  if (/ラーメン|ご飯|食事|レストラン|食べ/.test(text)) {
+    return "food";
+  }
+
+  if (/公園|自然|散歩|緑/.test(text)) {
+    return "park";
+  }
+
+  if (/観光|遊び|名所|見どころ/.test(text)) {
+    return "tourism";
+  }
+
+  if (/コンビニ|ローソン|セブン|ファミマ/.test(text)) {
+    return "convenience";
+  }
+
+  return "all";
+}
+
+function categoryInfo(category) {
+  const data = {
+    cafe: {
+      title: "カフェ",
+      query: 'nwr(around:5000,LAT,LON)["amenity"="cafe"];'
+    },
+    food: {
+      title: "飲食店",
+      query: 'nwr(around:5000,LAT,LON)["amenity"~"restaurant|fast_food"];'
+    },
+    park: {
+      title: "公園",
+      query: 'nwr(around:5000,LAT,LON)["leisure"="park"];'
+    },
+    tourism: {
+      title: "観光スポット",
+      query: 'nwr(around:5000,LAT,LON)["tourism"~"attraction|museum|viewpoint"];'
+    },
+    convenience: {
+      title: "コンビニ",
+      query: 'nwr(around:5000,LAT,LON)["shop"="convenience"];'
+    },
+    all: {
+      title: "おすすめスポット",
+      query:
+        'nwr(around:5000,LAT,LON)["amenity"~"cafe|restaurant"];' +
+        'nwr(around:5000,LAT,LON)["leisure"="park"];' +
+        'nwr(around:5000,LAT,LON)["tourism"~"attraction|museum"];'
+    }
+  };
+
+  return data[category];
+}
+
+function distance(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const rad = n => n * Math.PI / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLon = rad(lon2 - lon1);
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(lat1)) *
+    Math.cos(rad(lat2)) *
+    Math.sin(dLon / 2) ** 2;
+
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+async function searchPlaces(category) {
+  if (!navigator.geolocation) {
+    throw new Error("この端末では位置情報を利用できません。");
+  }
+
+  statusArea.textContent = "現在地を確認しています...";
+
+  if (!currentGPS) {
+    currentGPS = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        pos => resolve({
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude
+        }),
+        () => reject(new Error("位置情報を取得できません。ブラウザの位置情報を許可してください。")),
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    });
+  }
+
+  const info = categoryInfo(category);
+
+  const query = `
+    [out:json][timeout:25];
+    (
+      ${info.query.replaceAll("LAT", currentGPS.lat).replaceAll("LON", currentGPS.lon)}
+    );
+    out center tags;
+  `;
+
+  statusArea.textContent = "近くの" + info.title + "を検索しています...";
+
+  const response = await fetch(
+    "https://overpass-api.de/api/interpreter",
+    {
+      method: "POST",
+      body: "data=" + encodeURIComponent(query)
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("地図データの検索に失敗しました。少し時間をおいて再度お試しください。");
+  }
+
+  const result = await response.json();
+
+  const places = result.elements.map(item => {
+    const lat = item.lat ?? item.center?.lat;
+    const lon = item.lon ?? item.center?.lon;
+
+    if (lat == null || lon == null) return null;
+
+    return {
+      name: item.tags?.name || info.title + "（名称未登録）",
+      lat,
+      lon,
+      distance: distance(currentGPS.lat, currentGPS.lon, lat, lon)
+    };
+  }).filter(Boolean);
+
+  const unique = [];
+  const seen = new Set();
+
+  places
+    .sort((a, b) => a.distance - b.distance)
+    .forEach(place => {
+      const key = place.lat + "," + place.lon;
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(place);
+      }
+    });
+
+  return unique.slice(0, 8);
+}
+
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = "";
+  addMessage(text, "user");
+
+  const category = getCategory(text);
+
+  let reply = "";
+
+  if (/疲れ|ゆっくり|休みたい/.test(text)) {
+    reply = "お疲れさまです！ゆっくりできそうな場所を探してみますね。";
+  } else if (/静か/.test(text)) {
+    reply = "静かに過ごせそうな場所を探してみますね。";
+  } else if (/デート/.test(text)) {
+    reply = "デートに使えそうなスポットを探してみますね。";
+  } else {
+    reply = "希望に合いそうな場所を近くから探してみますね！";
+  }
+
+  addMessage(reply, "ai");
+
+  try {
+    const places = await searchPlaces(category);
+
+    if (places.length === 0) {
+      addMessage(
+        "近くに該当する場所が見つかりませんでした。別の言葉でも試してみてください。",
+        "ai"
+      );
+      statusArea.textContent = "検索完了";
+      return;
+    }
+
+    addMessage("おすすめの場所はこちらです！気になる場所の案内ボタンを押してください。", "ai");
+
+    places.forEach(place => {
+      const card = document.createElement("div");
+      card.className = "place";
+
+      const title = document.createElement("h3");
+      title.textContent = "📍 " + place.name;
+
+      const dist = document.createElement("div");
+      dist.textContent = "現在地から約 " + Math.round(place.distance) + " m";
+
+      const button = document.createElement("button");
+      button.textContent = "この場所に案内する";
+
+      button.onclick = () => {
+        localStorage.setItem(
+          "aiDestination",
+          JSON.stringify({
+            name: place.name,
+            lat: place.lat,
+            lon: place.lon
+          })
+        );
+
+        location.href = "index.html";
+      };
+
+      card.appendChild(title);
+      card.appendChild(dist);
+      card.appendChild(button);
+      chat.appendChild(card);
+    });
+
+    chat.scrollTop = chat.scrollHeight;
+    statusArea.textContent = "検索完了";
+  } catch (error) {
+    addMessage(error.message, "ai");
+    statusArea.textContent = "検索できませんでした";
+  }
+}
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>
