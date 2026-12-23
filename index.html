@@ -284,6 +284,9 @@ button:disabled {
   <div id="navigationStatus">
     目的地を入力してください
   </div>
+  <div id="nearbyDestinationResults"
+     style="margin-top:12px;">
+  </div>
 
   <div id="navigationInstruction"
        style="font-size:20px; font-weight:bold; margin-top:10px;">
@@ -541,16 +544,12 @@ async function getShopCurrentPosition() {
 
 
 // お店を検索
+// お店を検索
 async function searchNearbyShops() {
 
-  const input =
-    document.getElementById("shopSearchInput");
-
-  const status =
-    document.getElementById("shopSearchStatus");
-
-  const results =
-    document.getElementById("shopSearchResults");
+  const input = document.getElementById("shopSearchInput");
+  const status = document.getElementById("shopSearchStatus");
+  const results = document.getElementById("shopSearchResults");
 
   const keyword = input.value.trim();
 
@@ -561,7 +560,6 @@ async function searchNearbyShops() {
 
   status.textContent = "現在地を取得しています...";
   results.innerHTML = "";
-
   shopSearchLayer.clearLayers();
   shopSearchData = [];
 
@@ -573,84 +571,163 @@ async function searchNearbyShops() {
     const lat = point[0];
     const lon = point[1];
 
-    // コンビニという入力を検索用の英語に変換
-
-    let searchWord = keyword;
-
-if (
-  keyword.includes("コンビニ") ||
-  keyword.includes("コンビニエンスストア")
-) {
-  searchWord = "convenience store";
-} else if (keyword.includes("セブンイレブン")) {
-  searchWord = "7-Eleven";
-} else if (keyword.includes("ファミリーマート") ||
-           keyword.includes("ファミマ")) {
-  searchWord = "FamilyMart";
-} else if (keyword.includes("ローソン")) {
-  searchWord = "Lawson";
-} else if (keyword.includes("ミニストップ")) {
-  searchWord = "Ministop";
-}
-
     status.textContent = "近くのお店を検索しています...";
 
-    // 現在地周辺を検索範囲に設定
-    const range = 0.05;
+    let data = [];
 
-    const west = lon - range;
-    const east = lon + range;
-    const north = lat + range;
-    const south = lat - range;
+    // コンビニ検索の場合
+    if (
+      keyword.includes("コンビニ") ||
+      keyword.includes("コンビニエンスストア")
+    ) {
 
-    // OpenStreetMapの検索サービス
-    const url =
-      "https://nominatim.openstreetmap.org/search?" +
-      "format=jsonv2" +
-      "&q=" + encodeURIComponent(searchWord) +
-      "&countrycodes=jp" +
-      "&viewbox=" +
-      west + "," + north + "," +
-      east + "," + south +
-      "&bounded=1" +
-      "&limit=20";
+      const query = `
+        [out:json][timeout:25];
+        nwr["shop"="convenience"](around:3000,${lat},${lon});
+        out center tags;
+      `;
 
-    const response = await fetch(url);
+      // Overpass APIの接続先
+      const servers = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter"
+      ];
 
-    if (!response.ok) {
-      throw new Error("検索サーバーに接続できません");
+      let success = false;
+
+      for (const server of servers) {
+
+        try {
+
+          status.textContent = "コンビニ情報を取得しています...";
+
+          const response = await fetch(server, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "data=" + encodeURIComponent(query)
+          });
+
+          if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+          }
+
+          const result = await response.json();
+
+          if (!result.elements) {
+            throw new Error("データ形式が正しくありません");
+          }
+
+          data = result.elements.map(function(shop) {
+
+            const shopLat = shop.lat ?? shop.center?.lat;
+            const shopLon = shop.lon ?? shop.center?.lon;
+
+            if (shopLat == null || shopLon == null) {
+              return null;
+            }
+
+            return {
+              lat: Number(shopLat),
+              lon: Number(shopLon),
+              name: shop.tags?.name || "コンビニ",
+              display_name:
+                shop.tags?.name ||
+                "コンビニ（住所情報なし）",
+              distance: calculateDistance(
+                point,
+                [Number(shopLat), Number(shopLon)]
+              )
+            };
+
+          }).filter(Boolean);
+
+          success = true;
+          break;
+
+        } catch (error) {
+          console.error("コンビニ検索サーバー失敗:", server, error);
+        }
+      }
+
+      if (!success) {
+        throw new Error(
+          "コンビニ情報を取得できませんでした。時間をおいて再度お試しください。"
+        );
+      }
+
+    } else {
+
+      // コンビニ以外は従来のNominatim検索
+      let searchWord = keyword;
+
+      if (keyword.includes("セブンイレブン")) {
+        searchWord = "7-Eleven";
+      } else if (
+        keyword.includes("ファミリーマート") ||
+        keyword.includes("ファミマ")
+      ) {
+        searchWord = "FamilyMart";
+      } else if (keyword.includes("ローソン")) {
+        searchWord = "Lawson";
+      } else if (keyword.includes("ミニストップ")) {
+        searchWord = "Ministop";
+      }
+
+      const range = 0.05;
+
+      const west = lon - range;
+      const east = lon + range;
+      const north = lat + range;
+      const south = lat - range;
+
+      const url =
+        "https://nominatim.openstreetmap.org/search?" +
+        "format=jsonv2" +
+        "&q=" + encodeURIComponent(searchWord) +
+        "&countrycodes=jp" +
+        "&viewbox=" +
+        west + "," + north + "," +
+        east + "," + south +
+        "&bounded=1" +
+        "&limit=20";
+
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error("お店の検索サーバーに接続できません");
+      }
+
+      data = await response.json();
+
+      data = data.map(function(shop) {
+        shop.distance = calculateDistance(
+          point,
+          [Number(shop.lat), Number(shop.lon)]
+        );
+
+        return shop;
+      });
     }
 
-    const data = await response.json();
-
-    if (!data || data.length === 0) {
-      status.textContent =
-        "近くに該当するお店が見つかりませんでした";
-
-      return;
-    }
-
-    // 距離を計算して近い順に並べる
-    data.forEach(function(shop) {
-
-      shop.distance = calculateDistance(
-        point,
-        [
-          Number(shop.lat),
-          Number(shop.lon)
-        ]
-      );
-
-    });
-
+    // 距離が近い順に並べる
     data.sort(function(a, b) {
       return a.distance - b.distance;
     });
 
     shopSearchData = data;
 
-    // 地図にお店を表示
-    data.forEach(function(shop, index) {
+    if (data.length === 0) {
+      status.textContent =
+        "近くにお店が見つかりませんでした";
+
+      return;
+    }
+
+    // 地図にマーカーを表示
+    data.forEach(function(shop) {
 
       const shopPoint = [
         Number(shop.lat),
@@ -695,7 +772,7 @@ if (
 
     });
 
-    // 結果一覧を表示
+    // お店の一覧を表示
     results.innerHTML = "";
 
     data.forEach(function(shop, index) {
@@ -727,7 +804,7 @@ if (
       item.appendChild(address);
       item.appendChild(distance);
 
-      // 一覧を押すと地図がそのお店に移動
+      // 一覧を押すと地図を移動
       item.onclick = function() {
 
         const shopPoint = [
@@ -748,7 +825,6 @@ if (
           }
 
         });
-
       };
 
       results.appendChild(item);
@@ -759,12 +835,14 @@ if (
     const groupBounds = shopSearchLayer.getBounds();
 
     if (groupBounds.isValid()) {
+
       userMovedMap = true;
 
       map.fitBounds(groupBounds, {
         padding: [40, 40],
         maxZoom: 16
       });
+
     }
 
     status.textContent =
@@ -779,7 +857,6 @@ if (
 
   }
 }
-
 
 // 検索ボタン
 document.getElementById("shopSearchButton").onclick =
@@ -1077,6 +1154,7 @@ let locations = [];
 // ナビゲーション用
 let currentPosition = null;
 let navigationRouteLayer = L.layerGroup().addTo(map);
+  
 
 let navigationSteps = [];
 let currentNavigationStep = 0;
