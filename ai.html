@@ -209,61 +209,158 @@ function quickSend(text) {
 }
 
 function getCategory(text) {
-  if (/カフェ|コーヒー|休憩|ゆっくり|静か/.test(text)) {
-    return "cafe";
+
+  // 具体的な料理を最優先
+  if (/牛丼|吉野家|すき家|松屋|なか卯/.test(text)) {
+    return "gyudon";
   }
 
-  if (/ラーメン|ご飯|食事|レストラン|食べ/.test(text)) {
-    return "food";
+  if (/ラーメン|らーめん|拉麺/.test(text)) {
+    return "ramen";
   }
 
-  if (/公園|自然|散歩|緑/.test(text)) {
-    return "park";
+  if (/寿司|すし|スシ/.test(text)) {
+    return "sushi";
   }
 
-  if (/観光|遊び|名所|見どころ/.test(text)) {
-    return "tourism";
+  if (/うどん/.test(text)) {
+    return "udon";
+  }
+
+  if (/カレー|かれー/.test(text)) {
+    return "curry";
   }
 
   if (/コンビニ|ローソン|セブン|ファミマ/.test(text)) {
     return "convenience";
   }
 
+  if (/カフェ|コーヒー|喫茶店/.test(text)) {
+    return "cafe";
+  }
+
+  if (/公園|自然|散歩|緑/.test(text)) {
+    return "park";
+  }
+
+  if (/観光|名所|見どころ/.test(text)) {
+    return "tourism";
+  }
+
+  if (/ご飯|食事|レストラン|食べ|飯/.test(text)) {
+    return "food";
+  }
+
+  if (/休憩|ゆっくり|静か|疲れ/.test(text)) {
+    return "cafe";
+  }
+
   return "all";
 }
 
 function categoryInfo(category) {
+
   const data = {
+
+    gyudon: {
+      title: "牛丼店",
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["name"~"吉野家|すき家|松屋|なか卯|Yoshinoya|Sukiya|Matsuya",i];
+      `
+    },
+
+    ramen: {
+      title: "ラーメン店",
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["cuisine"~"ramen",i];
+        nwr(around:5000,LAT,LON)
+        ["name"~"ラーメン|らーめん|拉麺",i];
+      `
+    },
+
+    sushi: {
+      title: "寿司店",
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["cuisine"~"sushi",i];
+      `
+    },
+
+    udon: {
+      title: "うどん店",
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["name"~"うどん|丸亀製麺|はなまる",i];
+      `
+    },
+
+    curry: {
+      title: "カレー店",
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["cuisine"~"curry|indian",i];
+        nwr(around:5000,LAT,LON)
+        ["name"~"カレー|CoCo壱",i];
+      `
+    },
+
     cafe: {
       title: "カフェ",
-      query: 'nwr(around:5000,LAT,LON)["amenity"="cafe"];'
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["amenity"="cafe"];
+      `
     },
+
     food: {
       title: "飲食店",
-      query: 'nwr(around:5000,LAT,LON)["amenity"~"restaurant|fast_food"];'
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["amenity"~"restaurant|fast_food"];
+      `
     },
+
     park: {
       title: "公園",
-      query: 'nwr(around:5000,LAT,LON)["leisure"="park"];'
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["leisure"="park"];
+      `
     },
+
     tourism: {
       title: "観光スポット",
-      query: 'nwr(around:5000,LAT,LON)["tourism"~"attraction|museum|viewpoint"];'
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["tourism"~"attraction|museum|viewpoint"];
+      `
     },
+
     convenience: {
       title: "コンビニ",
-      query: 'nwr(around:5000,LAT,LON)["shop"="convenience"];'
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["shop"="convenience"];
+      `
     },
+
     all: {
       title: "おすすめスポット",
-      query:
-        'nwr(around:5000,LAT,LON)["amenity"~"cafe|restaurant"];' +
-        'nwr(around:5000,LAT,LON)["leisure"="park"];' +
-        'nwr(around:5000,LAT,LON)["tourism"~"attraction|museum"];'
+      query: `
+        nwr(around:5000,LAT,LON)
+        ["amenity"~"cafe|restaurant"];
+        nwr(around:5000,LAT,LON)
+        ["leisure"="park"];
+        nwr(around:5000,LAT,LON)
+        ["tourism"~"attraction|museum"];
+      `
     }
+
   };
 
-  return data[category];
+  return data[category] || data.all;
 }
 
 function distance(lat1, lon1, lat2, lon2) {
