@@ -2322,7 +2322,9 @@ function updateNavigationProgress(point) {
 
 // 案内開始ボタン
 document.getElementById("navigateButton").onclick =
-  startNavigation;
+  function() {
+    startNavigation();
+  };
 
 // 案内終了ボタン
 document.getElementById("cancelNavigation").onclick =
