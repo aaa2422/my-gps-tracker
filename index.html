@@ -2360,6 +2360,82 @@ async function() {
 saveLocations();
 updateStepCount();
 
+/* =========================
+   AIチャットから目的地を受け取る
+========================= */
+
+function receiveAIDestination() {
+
+  const saved = localStorage.getItem("aiDestination");
+
+  if (!saved) return;
+
+  try {
+
+    const destination = JSON.parse(saved);
+
+    const lat = Number(destination.lat);
+    const lon = Number(destination.lon);
+
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lon) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lon) > 180
+    ) {
+      localStorage.removeItem("aiDestination");
+      return;
+    }
+
+    // 目的地を入力欄に表示
+    document.getElementById("destinationInput").value =
+      destination.name || "AIおすすめスポット";
+
+    // 地図を目的地に移動
+    userMovedMap = true;
+
+    map.setView([lat, lon], 16);
+
+    // ナビ機能に目的地を渡す
+    startNavigation({
+      lat: lat,
+      lon: lon,
+      name: destination.name || "AIおすすめスポット"
+    });
+
+    // 次回起動時に繰り返さないように消去
+    localStorage.removeItem("aiDestination");
+
+  } catch (error) {
+
+    console.error("AI目的地の受け取りエラー:", error);
+
+    localStorage.removeItem("aiDestination");
+
+  }
+
+}
+
+// ログイン画面が閉じたら目的地を受け取る
+const loginScreen = document.getElementById("loginScreen");
+
+const loginObserver = new MutationObserver(function() {
+
+  if (loginScreen.style.display === "none") {
+
+    loginObserver.disconnect();
+
+    receiveAIDestination();
+
+  }
+
+});
+
+loginObserver.observe(loginScreen, {
+  attributes: true,
+  attributeFilter: ["style"]
+});
+
 </script>
 
 </body>
