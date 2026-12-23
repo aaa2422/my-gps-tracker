@@ -198,6 +198,31 @@ button:disabled {
 <main>
 
 <div id="map"></div>
+<!-- 周辺のお店検索 -->
+<div class="panel">
+  <h3>周辺のお店検索</h3>
+
+  <input
+    id="shopSearchInput"
+    type="text"
+    placeholder="例：コンビニ、セブンイレブン"
+    style="width:100%; padding:12px; font-size:16px;"
+  >
+
+  <button id="shopSearchButton">
+    周辺のお店を検索
+  </button>
+
+  <button id="shopSearchClear">
+    検索結果を消去
+  </button>
+
+  <div id="shopSearchStatus" style="margin-top:10px;">
+    お店の名前を入力してください
+  </div>
+
+  <div id="shopSearchResults" style="margin-top:10px;"></div>
+</div>
 
 <div class="panel">
 
@@ -460,6 +485,322 @@ L.tileLayer(
     attribution: "&copy; OpenStreetMap"
   }
 ).addTo(map);
+  /* =========================
+   周辺のお店検索機能
+========================= */
+
+// 検索結果を表示するレイヤー
+const shopSearchLayer = L.layerGroup().addTo(map);
+
+// 検索結果を保存
+let shopSearchData = [];
+
+// HTMLに安全に文字を表示
+function escapeShopText(text) {
+  return String(text).replace(/[&<>"']/g, function(c) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[c];
+  });
+}
+
+// 現在地を取得
+async function getShopCurrentPosition() {
+
+  if (currentPosition) {
+    return currentPosition;
+  }
+
+  if (!navigator.geolocation) {
+    throw new Error("位置情報に対応していません");
+  }
+
+  const position = await new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      resolve,
+      reject,
+      {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 20000
+      }
+    );
+  });
+
+  currentPosition = [
+    position.coords.latitude,
+    position.coords.longitude
+  ];
+
+  return currentPosition;
+}
+
+
+// お店を検索
+async function searchNearbyShops() {
+
+  const input =
+    document.getElementById("shopSearchInput");
+
+  const status =
+    document.getElementById("shopSearchStatus");
+
+  const results =
+    document.getElementById("shopSearchResults");
+
+  const keyword = input.value.trim();
+
+  if (!keyword) {
+    alert("お店の名前を入力してください");
+    return;
+  }
+
+  status.textContent = "現在地を取得しています...";
+  results.innerHTML = "";
+
+  shopSearchLayer.clearLayers();
+  shopSearchData = [];
+
+  try {
+
+    // 現在地を取得
+    const point = await getShopCurrentPosition();
+
+    const lat = point[0];
+    const lon = point[1];
+
+    // コンビニという入力を検索用の英語に変換
+    let searchWord = keyword;
+
+    if (
+      keyword.includes("コンビニ") ||
+      keyword.includes("コンビニエンスストア")
+    ) {
+      searchWord = "convenience store";
+    }
+
+    status.textContent = "近くのお店を検索しています...";
+
+    // 現在地周辺を検索範囲に設定
+    const range = 0.05;
+
+    const west = lon - range;
+    const east = lon + range;
+    const north = lat + range;
+    const south = lat - range;
+
+    // OpenStreetMapの検索サービス
+    const url =
+      "https://nominatim.openstreetmap.org/search?" +
+      "format=jsonv2" +
+      "&q=" + encodeURIComponent(searchWord) +
+      "&countrycodes=jp" +
+      "&viewbox=" +
+      west + "," + north + "," +
+      east + "," + south +
+      "&bounded=1" +
+      "&limit=20";
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("検索サーバーに接続できません");
+    }
+
+    const data = await response.json();
+
+    if (!data || data.length === 0) {
+      status.textContent =
+        "近くに該当するお店が見つかりませんでした";
+
+      return;
+    }
+
+    // 距離を計算して近い順に並べる
+    data.forEach(function(shop) {
+
+      shop.distance = calculateDistance(
+        point,
+        [
+          Number(shop.lat),
+          Number(shop.lon)
+        ]
+      );
+
+    });
+
+    data.sort(function(a, b) {
+      return a.distance - b.distance;
+    });
+
+    shopSearchData = data;
+
+    // 地図にお店を表示
+    data.forEach(function(shop, index) {
+
+      const shopPoint = [
+        Number(shop.lat),
+        Number(shop.lon)
+      ];
+
+      const shopName =
+        shop.name ||
+        shop.display_name.split(",")[0];
+
+      const shopIcon = L.divIcon({
+        className: "",
+        html: `
+          <div style="
+            background:#2563eb;
+            color:white;
+            border:3px solid white;
+            border-radius:50%;
+            width:36px;
+            height:36px;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            font-size:20px;
+            box-shadow:0 2px 6px #555;
+          ">🏪</div>
+        `,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18]
+      });
+
+      L.marker(shopPoint, {
+        icon: shopIcon
+      })
+      .bindPopup(
+        "<b>" + escapeShopText(shopName) + "</b><br>" +
+        escapeShopText(shop.display_name) + "<br>" +
+        "現在地から約" +
+        Math.round(shop.distance) + "m"
+      )
+      .addTo(shopSearchLayer);
+
+    });
+
+    // 結果一覧を表示
+    results.innerHTML = "";
+
+    data.forEach(function(shop, index) {
+
+      const shopName =
+        shop.name ||
+        shop.display_name.split(",")[0];
+
+      const item = document.createElement("div");
+
+      item.style.padding = "12px";
+      item.style.borderBottom = "1px solid #ddd";
+      item.style.cursor = "pointer";
+
+      const name = document.createElement("b");
+      name.textContent =
+        (index + 1) + ". " + shopName;
+
+      const address = document.createElement("div");
+      address.textContent = shop.display_name;
+
+      const distance = document.createElement("div");
+      distance.style.color = "#2563eb";
+      distance.textContent =
+        "現在地から約" +
+        Math.round(shop.distance) + "m";
+
+      item.appendChild(name);
+      item.appendChild(address);
+      item.appendChild(distance);
+
+      // 一覧を押すと地図がそのお店に移動
+      item.onclick = function() {
+
+        const shopPoint = [
+          Number(shop.lat),
+          Number(shop.lon)
+        ];
+
+        map.setView(shopPoint, 17);
+
+        shopSearchLayer.eachLayer(function(layer) {
+
+          if (
+            layer.getLatLng &&
+            layer.getLatLng().lat === shopPoint[0] &&
+            layer.getLatLng().lng === shopPoint[1]
+          ) {
+            layer.openPopup();
+          }
+
+        });
+
+      };
+
+      results.appendChild(item);
+
+    });
+
+    // 検索結果全体を地図に表示
+    const groupBounds = shopSearchLayer.getBounds();
+
+    if (groupBounds.isValid()) {
+      userMovedMap = true;
+
+      map.fitBounds(groupBounds, {
+        padding: [40, 40],
+        maxZoom: 16
+      });
+    }
+
+    status.textContent =
+      data.length + "件のお店が見つかりました！";
+
+  } catch (error) {
+
+    console.error("お店検索エラー:", error);
+
+    status.textContent =
+      error.message || "お店の検索に失敗しました";
+
+  }
+}
+
+
+// 検索ボタン
+document.getElementById("shopSearchButton").onclick =
+  searchNearbyShops;
+
+
+// Enterキーでも検索
+document.getElementById("shopSearchInput")
+  .addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+      searchNearbyShops();
+    }
+
+  });
+
+
+// 検索結果を消去
+document.getElementById("shopSearchClear").onclick =
+  function() {
+
+    shopSearchLayer.clearLayers();
+
+    shopSearchData = [];
+
+    document.getElementById("shopSearchResults").innerHTML = "";
+
+    document.getElementById("shopSearchStatus").textContent =
+      "検索結果を消去しました";
+
+  };
 
 let marker = null;
   let pinState = "waiting";
