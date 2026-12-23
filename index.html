@@ -381,6 +381,10 @@ button:disabled {
 <button id="changePasswordButton">
   パスワードを変更
 </button>
+
+<button id="logoutButton" style="background:#dc2626;">
+  ログアウト
+</button>
 </div>
 </main>
 
@@ -492,7 +496,7 @@ async function checkPassword() {
   if (inputHash === savedHash) {
 
     // ログイン状態を保存
-    sessionStorage.setItem("niceMapLoggedIn", "true");
+    localStorage.setItem("niceMapLoggedIn", "true");
 
     document.getElementById("loginScreen").style.display = "none";
 
@@ -2472,9 +2476,14 @@ if (loginScreen.style.display === "none") {
 
 }
 
-</script>
+
+/* ログアウト処理 */
+
 document.getElementById("logoutButton").onclick = function() {
-  if (!confirm("ログアウトしますか？")) return;
+
+  if (!confirm("ログアウトしますか？")) {
+    return;
+  }
 
   localStorage.removeItem("niceMapLoggedIn");
   sessionStorage.removeItem("niceMapLoggedIn");
@@ -2482,13 +2491,7 @@ document.getElementById("logoutButton").onclick = function() {
   location.reload();
 };
 
-<script>
-function logout() {
-  localStorage.removeItem("niceMapLoggedIn");
-  sessionStorage.removeItem("niceMapLoggedIn");
-  location.reload();
-}
 </script>
-  
+
 </body>
 </html>
