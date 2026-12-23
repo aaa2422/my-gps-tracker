@@ -431,7 +431,7 @@ function initializeLogin() {
   // ログイン済みならパスワード入力を省略
   if (
     !isFirstSetup &&
-    sessionStorage.getItem("niceMapLoggedIn") === "true"
+    localStorage.getItem("niceMapLoggedIn") === "true"
   ) {
     document.getElementById("loginScreen").style.display = "none";
     return;
@@ -477,7 +477,7 @@ async function checkPassword() {
     localStorage.setItem(PASSWORD_KEY, hash);
 
     // ログイン状態を保存
-    sessionStorage.setItem("niceMapLoggedIn", "true");
+    localStorage.setItem("niceMapLoggedIn", "true");
 
     alert("パスワードを設定しました！");
 
@@ -2473,6 +2473,22 @@ if (loginScreen.style.display === "none") {
 }
 
 </script>
+document.getElementById("logoutButton").onclick = function() {
+  if (!confirm("ログアウトしますか？")) return;
 
+  localStorage.removeItem("niceMapLoggedIn");
+  sessionStorage.removeItem("niceMapLoggedIn");
+
+  location.reload();
+};
+
+<script>
+function logout() {
+  localStorage.removeItem("niceMapLoggedIn");
+  sessionStorage.removeItem("niceMapLoggedIn");
+  location.reload();
+}
+</script>
+  
 </body>
 </html>
