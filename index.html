@@ -793,14 +793,43 @@ async function searchNearbyShops() {
         iconAnchor: [20, 20]
       });
 
-      L.marker(shopPoint, { icon: shopIcon })
-        .bindPopup(
-          "<b>" + escapeShopText(shop.name) + "</b><br>" +
-          escapeShopText(shop.display_name) + "<br>" +
-          "現在地から約" +
-          Math.round(shop.distance) + "m"
-        )
-        .addTo(shopSearchLayer);
+      const popupContent = document.createElement("div");
+
+const title = document.createElement("b");
+title.textContent = shop.name || "コンビニ";
+
+const address = document.createElement("div");
+address.textContent = shop.display_name;
+
+const distance = document.createElement("div");
+distance.textContent =
+  "現在地から約" + Math.round(shop.distance) + "m";
+
+const question = document.createElement("p");
+question.textContent = "ここまで案内しますか？";
+
+const navigationButton = document.createElement("button");
+navigationButton.textContent = "ここまで案内する";
+
+navigationButton.onclick = function() {
+  startNavigation({
+    lat: Number(shop.lat),
+    lon: Number(shop.lon),
+    name: shop.name || "お店"
+  });
+};
+
+popupContent.appendChild(title);
+popupContent.appendChild(address);
+popupContent.appendChild(distance);
+popupContent.appendChild(question);
+popupContent.appendChild(navigationButton);
+
+L.marker(shopPoint, {
+  icon: shopIcon
+})
+.bindPopup(popupContent)
+.addTo(shopSearchLayer);
     });
 
     // 店舗一覧を表示
@@ -1972,7 +2001,7 @@ function getNavigationText(step) {
 }
 
 // 目的地までのルートを取得
-async function startNavigation() {
+async function startNavigation(shopDestination = null) {
   const destinationText =
     document.getElementById("destinationInput").value.trim();
 
@@ -1982,10 +2011,10 @@ async function startNavigation() {
   const status =
     document.getElementById("navigationStatus");
 
-  if (!destinationText) {
-    alert("目的地を入力してください");
-    return;
-  }
+  if (!destinationText && !shopDestination) {
+  alert("目的地を入力してください");
+  return;
+}
 
   // 現在地が取得できていない場合はGPSを取得する
 if (!currentPosition) {
@@ -2032,26 +2061,52 @@ if (!currentPosition) {
 
   try {
     // 目的地の住所を検索
-    const searchURL =
-      "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" +
-      encodeURIComponent(destinationText);
 
-    const searchResponse = await fetch(searchURL);
+    // 目的地の位置を決める
+    let destination;
+    let destinationName;
 
-    if (!searchResponse.ok) {
-      throw new Error("目的地の検索に失敗しました");
+    if (shopDestination) {
+
+      // お店のマーカーから直接座標を取得
+      destination = [
+        Number(shopDestination.lat),
+        Number(shopDestination.lon)
+      ];
+
+      destinationName = shopDestination.name;
+
+      status.textContent =
+        destinationName + "へのルートを検索しています...";
+
+    } else {
+
+      // 通常の目的地検索
+      status.textContent = "目的地を検索しています...";
+
+      const searchURL =
+        "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" +
+        encodeURIComponent(destinationText);
+
+      const searchResponse = await fetch(searchURL);
+
+      if (!searchResponse.ok) {
+        throw new Error("目的地の検索に失敗しました");
+      }
+
+      const searchData = await searchResponse.json();
+
+      if (searchData.length === 0) {
+        throw new Error("目的地が見つかりませんでした");
+      }
+
+      destination = [
+        Number(searchData[0].lat),
+        Number(searchData[0].lon)
+      ];
+
+      destinationName = searchData[0].display_name;
     }
-
-    const searchData = await searchResponse.json();
-
-    if (searchData.length === 0) {
-      throw new Error("目的地が見つかりませんでした");
-    }
-
-    const destination = [
-      Number(searchData[0].lat),
-      Number(searchData[0].lon)
-    ];
 
     navigationDestination = destination;
 
@@ -2097,9 +2152,11 @@ if (!currentPosition) {
     }).addTo(navigationRouteLayer);
 
     // 目的地マーカー
-    L.marker(destination)
-      .bindPopup("目的地：" + searchData[0].display_name)
-      .addTo(navigationRouteLayer);
+L.marker(destination)
+  .bindPopup(
+    document.createTextNode("目的地：" + destinationName)
+  )
+  .addTo(navigationRouteLayer);
 
     // ルート全体を表示
     userMovedMap = true;
