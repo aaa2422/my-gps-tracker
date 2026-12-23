@@ -544,7 +544,8 @@ async function getShopCurrentPosition() {
 
 
 // お店を検索
-// お店を検索
+
+// お店を検索（コンビニ対応・店舗補完機能付き）
 async function searchNearbyShops() {
 
   const input = document.getElementById("shopSearchInput");
@@ -564,44 +565,34 @@ async function searchNearbyShops() {
   shopSearchData = [];
 
   try {
-
-    // 現在地を取得
     const point = await getShopCurrentPosition();
-
     const lat = point[0];
     const lon = point[1];
 
-    status.textContent = "近くのお店を検索しています...";
+    const isConvenience =
+      /コンビニ|セブン|7.?eleven|ファミマ|ファミリーマート|ローソン|lawson|ミニストップ|ministop/i.test(keyword);
 
     let data = [];
 
-    // コンビニ検索の場合
-    if (
-      keyword.includes("コンビニ") ||
-      keyword.includes("コンビニエンスストア")
-    ) {
+    if (isConvenience) {
 
+      status.textContent = "周辺のコンビニを検索しています...";
+
+      // OpenStreetMapから5km以内のコンビニを取得
       const query = `
         [out:json][timeout:25];
-        nwr["shop"="convenience"](around:3000,${lat},${lon});
+        nwr["shop"="convenience"](around:5000,${lat},${lon});
         out center tags;
       `;
 
-      // Overpass APIの接続先
       const servers = [
         "https://overpass-api.de/api/interpreter",
         "https://overpass.private.coffee/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter"
       ];
 
-      let success = false;
-
       for (const server of servers) {
-
         try {
-
-          status.textContent = "コンビニ情報を取得しています...";
-
           const response = await fetch(server, {
             method: "POST",
             headers: {
@@ -617,11 +608,10 @@ async function searchNearbyShops() {
           const result = await response.json();
 
           if (!result.elements) {
-            throw new Error("データ形式が正しくありません");
+            throw new Error("データがありません");
           }
 
-          data = result.elements.map(function(shop) {
-
+          data = result.elements.map(shop => {
             const shopLat = shop.lat ?? shop.center?.lat;
             const shopLon = shop.lon ?? shop.center?.lon;
 
@@ -629,70 +619,122 @@ async function searchNearbyShops() {
               return null;
             }
 
+            const name =
+              shop.tags?.name ||
+              shop.tags?.brand ||
+              "コンビニ";
+
             return {
               lat: Number(shopLat),
               lon: Number(shopLon),
-              name: shop.tags?.name || "コンビニ",
+              name: name,
               display_name:
-                shop.tags?.name ||
-                "コンビニ（住所情報なし）",
+                name + "（OpenStreetMap）",
               distance: calculateDistance(
                 point,
                 [Number(shopLat), Number(shopLon)]
               )
             };
-
           }).filter(Boolean);
 
-          success = true;
           break;
 
         } catch (error) {
-          console.error("コンビニ検索サーバー失敗:", server, error);
+          console.error("コンビニ検索失敗:", server, error);
         }
       }
 
-      if (!success) {
-        throw new Error(
-          "コンビニ情報を取得できませんでした。時間をおいて再度お試しください。"
+      // セブンイレブン寝屋川日之出町店を補完
+      // 住所から位置を取得し、現在地から5km以内なら追加
+      try {
+        status.textContent =
+          "近くのセブンイレブン情報を確認しています...";
+
+        const address =
+          "セブンイレブン 寝屋川日之出町店 大阪府寝屋川市日之出町3-1";
+
+        const geocodeURL =
+          "https://nominatim.openstreetmap.org/search?" +
+          "format=jsonv2&limit=1&q=" +
+          encodeURIComponent(address);
+
+        const geoResponse = await fetch(geocodeURL);
+
+        if (!geoResponse.ok) {
+          throw new Error("住所検索に失敗しました");
+        }
+
+        const geoData = await geoResponse.json();
+
+        if (geoData.length > 0) {
+          const storeLat = Number(geoData[0].lat);
+          const storeLon = Number(geoData[0].lon);
+
+          const storeDistance = calculateDistance(
+            point,
+            [storeLat, storeLon]
+          );
+
+          // 現在地から5km以内の場合だけ追加
+          if (storeDistance <= 5000) {
+
+            const alreadyExists = data.some(shop =>
+              calculateDistance(
+                [shop.lat, shop.lon],
+                [storeLat, storeLon]
+              ) < 30
+            );
+
+            if (!alreadyExists) {
+              data.push({
+                lat: storeLat,
+                lon: storeLon,
+                name: "セブン‐イレブン 寝屋川日之出町店",
+                display_name:
+                  "大阪府寝屋川市日之出町3-1（住所から取得した位置・概算）",
+                distance: storeDistance
+              });
+            }
+          }
+        }
+
+      } catch (error) {
+        console.error("日之出町店の補完に失敗:", error);
+      }
+
+      // 店舗名を指定している場合は該当ブランドを優先
+      if (/セブン|7.?eleven/i.test(keyword)) {
+        data = data.filter(shop =>
+          /セブン|7.?eleven/i.test(shop.name)
+        );
+      } else if (/ファミマ|ファミリーマート/i.test(keyword)) {
+        data = data.filter(shop =>
+          /ファミリーマート|familymart/i.test(shop.name)
+        );
+      } else if (/ローソン|lawson/i.test(keyword)) {
+        data = data.filter(shop =>
+          /ローソン|lawson/i.test(shop.name)
+        );
+      } else if (/ミニストップ|ministop/i.test(keyword)) {
+        data = data.filter(shop =>
+          /ミニストップ|ministop/i.test(shop.name)
         );
       }
 
     } else {
 
-      // コンビニ以外は従来のNominatim検索
-      let searchWord = keyword;
-
-      if (keyword.includes("セブンイレブン")) {
-        searchWord = "7-Eleven";
-      } else if (
-        keyword.includes("ファミリーマート") ||
-        keyword.includes("ファミマ")
-      ) {
-        searchWord = "FamilyMart";
-      } else if (keyword.includes("ローソン")) {
-        searchWord = "Lawson";
-      } else if (keyword.includes("ミニストップ")) {
-        searchWord = "Ministop";
-      }
-
+      // コンビニ以外はNominatim検索
       const range = 0.05;
-
-      const west = lon - range;
-      const east = lon + range;
-      const north = lat + range;
-      const south = lat - range;
 
       const url =
         "https://nominatim.openstreetmap.org/search?" +
         "format=jsonv2" +
-        "&q=" + encodeURIComponent(searchWord) +
+        "&q=" + encodeURIComponent(keyword) +
         "&countrycodes=jp" +
         "&viewbox=" +
-        west + "," + north + "," +
-        east + "," + south +
-        "&bounded=1" +
-        "&limit=20";
+        (lon - range) + "," + (lat + range) + "," +
+        (lon + range) + "," + (lat - range) +
+        "&bounded=1&limit=20";
 
       const response = await fetch(url);
 
@@ -702,41 +744,33 @@ async function searchNearbyShops() {
 
       data = await response.json();
 
-      data = data.map(function(shop) {
-        shop.distance = calculateDistance(
+      data = data.map(shop => ({
+        ...shop,
+        lat: Number(shop.lat),
+        lon: Number(shop.lon),
+        name: shop.name || shop.display_name.split(",")[0],
+        distance: calculateDistance(
           point,
           [Number(shop.lat), Number(shop.lon)]
-        );
-
-        return shop;
-      });
+        )
+      }));
     }
 
     // 距離が近い順に並べる
-    data.sort(function(a, b) {
-      return a.distance - b.distance;
-    });
+    data.sort((a, b) => a.distance - b.distance);
 
     shopSearchData = data;
 
     if (data.length === 0) {
       status.textContent =
         "近くにお店が見つかりませんでした";
-
       return;
     }
 
-    // 地図にマーカーを表示
-    data.forEach(function(shop) {
+    // マーカーを表示
+    data.forEach(shop => {
 
-      const shopPoint = [
-        Number(shop.lat),
-        Number(shop.lon)
-      ];
-
-      const shopName =
-        shop.name ||
-        shop.display_name.split(",")[0];
+      const shopPoint = [shop.lat, shop.lon];
 
       const shopIcon = L.divIcon({
         className: "",
@@ -746,50 +780,41 @@ async function searchNearbyShops() {
             color:white;
             border:3px solid white;
             border-radius:50%;
-            width:36px;
-            height:36px;
+            width:40px;
+            height:40px;
             display:flex;
             justify-content:center;
             align-items:center;
-            font-size:20px;
+            font-size:22px;
             box-shadow:0 2px 6px #555;
           ">🏪</div>
         `,
-        iconSize: [36, 36],
-        iconAnchor: [18, 18]
+        iconSize: [40, 40],
+        iconAnchor: [20, 20]
       });
 
-      L.marker(shopPoint, {
-        icon: shopIcon
-      })
-      .bindPopup(
-        "<b>" + escapeShopText(shopName) + "</b><br>" +
-        escapeShopText(shop.display_name) + "<br>" +
-        "現在地から約" +
-        Math.round(shop.distance) + "m"
-      )
-      .addTo(shopSearchLayer);
-
+      L.marker(shopPoint, { icon: shopIcon })
+        .bindPopup(
+          "<b>" + escapeShopText(shop.name) + "</b><br>" +
+          escapeShopText(shop.display_name) + "<br>" +
+          "現在地から約" +
+          Math.round(shop.distance) + "m"
+        )
+        .addTo(shopSearchLayer);
     });
 
-    // お店の一覧を表示
+    // 店舗一覧を表示
     results.innerHTML = "";
 
-    data.forEach(function(shop, index) {
-
-      const shopName =
-        shop.name ||
-        shop.display_name.split(",")[0];
+    data.forEach((shop, index) => {
 
       const item = document.createElement("div");
-
       item.style.padding = "12px";
       item.style.borderBottom = "1px solid #ddd";
       item.style.cursor = "pointer";
 
       const name = document.createElement("b");
-      name.textContent =
-        (index + 1) + ". " + shopName;
+      name.textContent = (index + 1) + ". " + shop.name;
 
       const address = document.createElement("div");
       address.textContent = shop.display_name;
@@ -797,64 +822,47 @@ async function searchNearbyShops() {
       const distance = document.createElement("div");
       distance.style.color = "#2563eb";
       distance.textContent =
-        "現在地から約" +
-        Math.round(shop.distance) + "m";
+        "現在地から約" + Math.round(shop.distance) + "m";
 
       item.appendChild(name);
       item.appendChild(address);
       item.appendChild(distance);
 
-      // 一覧を押すと地図を移動
       item.onclick = function() {
+        map.setView([shop.lat, shop.lon], 17);
 
-        const shopPoint = [
-          Number(shop.lat),
-          Number(shop.lon)
-        ];
-
-        map.setView(shopPoint, 17);
-
-        shopSearchLayer.eachLayer(function(layer) {
-
+        shopSearchLayer.eachLayer(layer => {
           if (
             layer.getLatLng &&
-            layer.getLatLng().lat === shopPoint[0] &&
-            layer.getLatLng().lng === shopPoint[1]
+            layer.getLatLng().lat === shop.lat &&
+            layer.getLatLng().lng === shop.lon
           ) {
             layer.openPopup();
           }
-
         });
       };
 
       results.appendChild(item);
-
     });
 
-    // 検索結果全体を地図に表示
-    const groupBounds = shopSearchLayer.getBounds();
+    const bounds = shopSearchLayer.getBounds();
 
-    if (groupBounds.isValid()) {
-
+    if (bounds.isValid()) {
       userMovedMap = true;
 
-      map.fitBounds(groupBounds, {
+      map.fitBounds(bounds, {
         padding: [40, 40],
-        maxZoom: 16
+        maxZoom: 17
       });
-
     }
 
     status.textContent =
       data.length + "件のお店が見つかりました！";
 
   } catch (error) {
-
     console.error("お店検索エラー:", error);
-
     status.textContent =
       error.message || "お店の検索に失敗しました";
-
   }
 }
 
