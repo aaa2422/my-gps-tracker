@@ -574,14 +574,24 @@ async function searchNearbyShops() {
     const lon = point[1];
 
     // コンビニという入力を検索用の英語に変換
+
     let searchWord = keyword;
 
-    if (
-      keyword.includes("コンビニ") ||
-      keyword.includes("コンビニエンスストア")
-    ) {
-      searchWord = "convenience store";
-    }
+if (
+  keyword.includes("コンビニ") ||
+  keyword.includes("コンビニエンスストア")
+) {
+  searchWord = "convenience store";
+} else if (keyword.includes("セブンイレブン")) {
+  searchWord = "7-Eleven";
+} else if (keyword.includes("ファミリーマート") ||
+           keyword.includes("ファミマ")) {
+  searchWord = "FamilyMart";
+} else if (keyword.includes("ローソン")) {
+  searchWord = "Lawson";
+} else if (keyword.includes("ミニストップ")) {
+  searchWord = "Ministop";
+}
 
     status.textContent = "近くのお店を検索しています...";
 
