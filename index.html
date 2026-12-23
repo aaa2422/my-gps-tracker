@@ -428,12 +428,25 @@ async function hashPassword(password) {
 function initializeLogin() {
   isFirstSetup = !localStorage.getItem(PASSWORD_KEY);
 
+  // ログイン済みならパスワード入力を省略
+  if (
+    !isFirstSetup &&
+    sessionStorage.getItem("niceMapLoggedIn") === "true"
+  ) {
+    document.getElementById("loginScreen").style.display = "none";
+    return;
+  }
+
   if (isFirstSetup) {
-    loginMessage.textContent = "最初のパスワードを設定してください";
+    loginMessage.textContent =
+      "最初のパスワードを設定してください";
+
     loginButton.textContent = "パスワードを設定";
     confirmPasswordInput.style.display = "block";
   } else {
-    loginMessage.textContent = "パスワードを入力してください";
+    loginMessage.textContent =
+      "パスワードを入力してください";
+
     loginButton.textContent = "ログイン";
     confirmPasswordInput.style.display = "none";
   }
@@ -446,29 +459,43 @@ async function checkPassword() {
   loginError.textContent = "";
 
   if (password.length < 6) {
-    loginError.textContent = "6文字以上で入力してください";
+    loginError.textContent =
+      "6文字以上で入力してください";
     return;
   }
 
+  // 初回パスワード設定
   if (isFirstSetup) {
     if (password !== confirmPasswordInput.value) {
-      loginError.textContent = "確認用パスワードが一致しません";
+      loginError.textContent =
+        "確認用パスワードが一致しません";
       return;
     }
 
     const hash = await hashPassword(password);
+
     localStorage.setItem(PASSWORD_KEY, hash);
 
+    // ログイン状態を保存
+    sessionStorage.setItem("niceMapLoggedIn", "true");
+
     alert("パスワードを設定しました！");
+
     document.getElementById("loginScreen").style.display = "none";
     return;
   }
 
+  // 通常ログイン
   const savedHash = localStorage.getItem(PASSWORD_KEY);
   const inputHash = await hashPassword(password);
 
   if (inputHash === savedHash) {
+
+    // ログイン状態を保存
+    sessionStorage.setItem("niceMapLoggedIn", "true");
+
     document.getElementById("loginScreen").style.display = "none";
+
   } else {
     loginError.textContent = "パスワードが違います";
   }
@@ -2416,25 +2443,32 @@ function receiveAIDestination() {
 
 }
 
-// ログイン画面が閉じたら目的地を受け取る
+// ログイン画面
 const loginScreen = document.getElementById("loginScreen");
 
-const loginObserver = new MutationObserver(function() {
+// すでにログイン済みならすぐに目的地を受け取る
+if (loginScreen.style.display === "none") {
 
-  if (loginScreen.style.display === "none") {
+  receiveAIDestination();
 
-    loginObserver.disconnect();
+} else {
 
-    receiveAIDestination();
+  // パスワード入力後に目的地を受け取る
+  const loginObserver = new MutationObserver(function() {
 
-  }
+    if (loginScreen.style.display === "none") {
+      loginObserver.disconnect();
+      receiveAIDestination();
+    }
 
-});
+  });
 
-loginObserver.observe(loginScreen, {
-  attributes: true,
-  attributeFilter: ["style"]
-});
+  loginObserver.observe(loginScreen, {
+    attributes: true,
+    attributeFilter: ["style"]
+  });
+
+}
 
 </script>
 
