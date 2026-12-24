@@ -476,52 +476,9 @@ button:disabled {
 </div>
 </main>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-<script>
-"use strict";
 
-  document.getElementById("homeScreen").style.display = "none";
 
-  const main = document.getElementById("mainScreen");
-  main.style.display = "block";
-
-  document.getElementById("homeButton").style.display = "inline-block";
-
-  // 地図の表示サイズを更新
-  setTimeout(function() {
-    map.invalidateSize();
-  }, 100);
-
-  let target = null;
-
-  if (feature === "map") {
-    target = document.getElementById("map");
-  }
-
-  if (feature === "navigation") {
-    target = document.getElementById("navigateButton").closest(".panel");
-  }
-
-  if (feature === "shops") {
-    target = document.getElementById("shopSearchInput").closest(".panel");
-  }
-
-  if (feature === "gps") {
-    target = document.getElementById("status").closest(".panel");
-  }
-
-  if (feature === "settings") {
-    target = document.getElementById("changePasswordButton").closest(".panel");
-  }
-
-  if (target) {
-    target.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-  }
-}
 
 function goHome() {
 
@@ -539,6 +496,8 @@ function goHome() {
 /* =========================
    パスワード設定
 ========================= */
+
+
 
 // 自分のパスワードに変更
 
@@ -2697,8 +2656,8 @@ function openFeature(feature) {
   }
 
   if (feature === "navigation") {
-    target = document.getElementById("shopSearchInput").closest(".panel");
-  }
+  target = document.getElementById("navigateButton").closest(".panel");
+}
 
   if (feature === "shops") {
     target = document.getElementById("shopSearchInput").closest(".panel");
