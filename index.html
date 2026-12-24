@@ -166,7 +166,7 @@ button:disabled {
    ホーム画面
 ========================= */
 
-  creen {
+  #homeScreen {
   padding: 20px 12px;
   background: #eef2f7;
 }
@@ -475,11 +475,11 @@ button:disabled {
 </button>
 </div>
 </main>
-/* =========================
-   ホーム画面・機能切り替え
-========================= */
 
-function openFeature(feature) {
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+"use strict";
 
   document.getElementById("homeScreen").style.display = "none";
 
@@ -920,64 +920,8 @@ const query = `
         }
       }
 
-      // セブンイレブン寝屋川日之出町店を補完
-      // 住所から位置を取得し、現在地から5km以内なら追加
-      try {
-        status.textContent =
-          "近くのセブンイレブン情報を確認しています...";
-
-        const address =
-          "セブンイレブン 寝屋川日之出町店 大阪府寝屋川市日之出町3-1";
-
-        const geocodeURL =
-          "https://nominatim.openstreetmap.org/search?" +
-          "format=jsonv2&limit=1&q=" +
-          encodeURIComponent(address);
-
-        const geoResponse = await fetch(geocodeURL);
-
-        if (!geoResponse.ok) {
-          throw new Error("住所検索に失敗しました");
-        }
-
-        const geoData = await geoResponse.json();
-
-        if (geoData.length > 0) {
-          const storeLat = Number(geoData[0].lat);
-          const storeLon = Number(geoData[0].lon);
-
-          const storeDistance = calculateDistance(
-            point,
-            [storeLat, storeLon]
-          );
-
-          // 現在地から5km以内の場合だけ追加
-          if (storeDistance <= 5000) {
-
-            const alreadyExists = data.some(shop =>
-              calculateDistance(
-                [shop.lat, shop.lon],
-                [storeLat, storeLon]
-              ) < 30
-            );
-
-            if (!alreadyExists) {
-              data.push({
-                lat: storeLat,
-                lon: storeLon,
-                name: "セブン‐イレブン 寝屋川日之出町店",
-                display_name:
-                  "大阪府寝屋川市日之出町3-1（住所から取得した位置・概算）",
-                distance: storeDistance
-              });
-            }
-          }
-        }
-
-      } catch (error) {
-        console.error("日之出町店の補完に失敗:", error);
-      }
-
+      
+  
       // 店舗名を指定している場合は該当ブランドを優先
       if (/セブン|7.?eleven/i.test(keyword)) {
         data = data.filter(shop =>
@@ -1209,7 +1153,7 @@ document.getElementById("shopSearchInput")
   .addEventListener("keydown", function(event) {
 
     if (event.key === "Enter") {
-      searchNearbyShops();
+      handleUnifiedSearch();
     }
 
   });
@@ -1289,10 +1233,13 @@ async function loadTrafficLights() {
       try {
         console.log("信号機データ取得中:", server);
 
-        const response = await fetch(server, {
-          method: "POST",
-          body: query
-        });
+       const response = await fetch(server, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/x-www-form-urlencoded"
+  },
+  body: "data=" + encodeURIComponent(query)
+});
 
         if (!response.ok) {
           throw new Error("HTTP " + response.status);
@@ -2730,6 +2677,61 @@ document.getElementById("logoutButton").onclick = function() {
 
   location.reload();
 };
+/* =========================
+   ホーム画面・機能切り替え
+========================= */
+
+function openFeature(feature) {
+
+  document.getElementById("homeScreen").style.display = "none";
+
+  const main = document.getElementById("mainScreen");
+  main.style.display = "block";
+
+  document.getElementById("homeButton").style.display = "inline-block";
+
+  let target = null;
+
+  if (feature === "map") {
+    target = document.getElementById("map");
+  }
+
+  if (feature === "navigation") {
+    target = document.getElementById("shopSearchInput").closest(".panel");
+  }
+
+  if (feature === "shops") {
+    target = document.getElementById("shopSearchInput").closest(".panel");
+  }
+
+  if (feature === "gps") {
+    target = document.getElementById("status").closest(".panel");
+  }
+
+  if (feature === "settings") {
+    target = document.getElementById("changePasswordButton").closest(".panel");
+  }
+
+  if (target) {
+    target.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
+  setTimeout(function() {
+    map.invalidateSize();
+  }, 300);
+}
+
+function goHome() {
+
+  document.getElementById("mainScreen").style.display = "none";
+
+  document.getElementById("homeScreen").style.display = "block";
+
+  document.getElementById("homeButton").style.display = "none";
+}
 
 </script>
 
