@@ -166,7 +166,7 @@ button:disabled {
    ホーム画面
 ========================= */
 
-#homeScreen {
+  creen {
   padding: 20px 12px;
   background: #eef2f7;
 }
@@ -475,7 +475,62 @@ button:disabled {
 </button>
 </div>
 </main>
+/* =========================
+   ホーム画面・機能切り替え
+========================= */
 
+function openFeature(feature) {
+
+  document.getElementById("homeScreen").style.display = "none";
+
+  const main = document.getElementById("mainScreen");
+  main.style.display = "block";
+
+  document.getElementById("homeButton").style.display = "inline-block";
+
+  // 地図の表示サイズを更新
+  setTimeout(function() {
+    map.invalidateSize();
+  }, 100);
+
+  let target = null;
+
+  if (feature === "map") {
+    target = document.getElementById("map");
+  }
+
+  if (feature === "navigation") {
+    target = document.getElementById("navigateButton").closest(".panel");
+  }
+
+  if (feature === "shops") {
+    target = document.getElementById("shopSearchInput").closest(".panel");
+  }
+
+  if (feature === "gps") {
+    target = document.getElementById("status").closest(".panel");
+  }
+
+  if (feature === "settings") {
+    target = document.getElementById("changePasswordButton").closest(".panel");
+  }
+
+  if (target) {
+    target.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+}
+
+function goHome() {
+
+  document.getElementById("mainScreen").style.display = "none";
+
+  document.getElementById("homeScreen").style.display = "block";
+
+  document.getElementById("homeButton").style.display = "none";
+}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
@@ -1147,13 +1202,7 @@ async function handleUnifiedSearch() {
 document.getElementById("shopSearchButton").onclick =
   handleUnifiedSearch;
 
-// Enterキーでも検索
-document.getElementById("shopSearchInput")
-  .addEventListener("keydown", function(event) {
-    if (event.key === "Enter") {
-      handleUnifiedSearch();
-    }
-  });
+
 
 // Enterキーでも検索
 document.getElementById("shopSearchInput")
