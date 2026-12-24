@@ -162,6 +162,67 @@ button:disabled {
 .gps-pin.waiting {
   background: #f59e0b;
 }
+  /* =========================
+   ホーム画面
+========================= */
+
+#homeScreen {
+  padding: 20px 12px;
+  background: #eef2f7;
+}
+
+.home-title {
+  text-align: center;
+  margin: 15px 0 8px;
+  font-size: 26px;
+  font-weight: bold;
+}
+
+.home-description {
+  text-align: center;
+  color: #64748b;
+  margin-bottom: 25px;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.home-card {
+  min-height: 125px;
+  margin: 0;
+  padding: 18px 10px;
+  border-radius: 16px;
+  background: white;
+  color: #172033;
+  border: 2px solid #e2e8f0;
+  box-shadow: 0 3px 8px #00000012;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.home-card:active {
+  background: #dbeafe;
+}
+
+.home-icon {
+  display: block;
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+#mainScreen {
+  display: none;
+  padding: 12px;
+}
+
+#homeButton {
+  display: none;
+  margin: 8px 0;
+  background: #475569;
+}
 </style>
 </head>
 
@@ -194,9 +255,53 @@ button:disabled {
 <header>
   <h1>ナイスmap</h1>
 </header>
+<!-- ホーム画面 -->
+<div id="homeScreen">
 
-<main>
+  <div class="home-title">ナイスmap</div>
+  <div class="home-description">
+    使いたい機能を選んでください
+  </div>
 
+  <div class="home-grid">
+
+    <button class="home-card" onclick="openFeature('map')">
+      <span class="home-icon">🗺️</span>
+      地図・GPS
+    </button>
+
+    <button class="home-card" onclick="openFeature('navigation')">
+      <span class="home-icon">🚗</span>
+      目的地までナビ
+    </button>
+
+    <button class="home-card" onclick="openFeature('shops')">
+      <span class="home-icon">🏪</span>
+      周辺のお店検索
+    </button>
+
+    <button class="home-card" onclick="location.href='ai.html'">
+      <span class="home-icon">🤖</span>
+      AIに相談する
+    </button>
+
+    <button class="home-card" onclick="openFeature('gps')">
+      <span class="home-icon">👣</span>
+      歩数・移動記録
+    </button>
+
+    <button class="home-card" onclick="openFeature('settings')">
+      <span class="home-icon">⚙️</span>
+      設定
+    </button>
+
+  </div>
+</div>
+<main id="mainScreen">
+
+<button id="homeButton" onclick="goHome()">
+  🏠 ホームに戻る
+</button>
 <div id="map"></div>
 
 <!-- AIチャットボタン -->
@@ -222,17 +327,17 @@ button:disabled {
 <!-- 周辺のお店検索 -->
 <!-- 周辺のお店検索 -->
 <div class="panel">
-  <h3>周辺のお店検索</h3>
+  <h3>🔍 検索・ナビ</h3>
 
   <input
     id="shopSearchInput"
     type="text"
-    placeholder="例：コンビニ、セブンイレブン"
+    placeholder="例：近くのコンビニ、近くのイオン、大阪駅"
     style="width:100%; padding:12px; font-size:16px;"
   >
 
   <button id="shopSearchButton">
-    周辺のお店を検索
+    検索・案内開始
   </button>
 
   <button id="shopSearchClear">
@@ -240,20 +345,10 @@ button:disabled {
   </button>
 
   <div id="shopSearchStatus" style="margin-top:10px;">
-    お店の名前を入力してください
+    行きたい場所やお店を入力してください
   </div>
 
- <div id="shopSearchResults" style="margin-top:10px;"></div>
-
-<p style="
-  font-size:12px;
-  color:#666;
-  line-height:1.6;
-  margin:12px 0 0;
-">
-  ※ 一部の店舗は地図データに登録されていないため、
-  表示されない場合があります。
-</p>
+  <div id="shopSearchResults" style="margin-top:10px;"></div>
 
 </div>
 
@@ -265,13 +360,6 @@ button:disabled {
   
 <div class="panel">
   <h3>目的地までナビ</h3>
-
-  <input
-    id="destinationInput"
-    type="text"
-    placeholder="目的地を入力（例：大阪駅）"
-    style="width:100%; padding:12px; font-size:16px;"
-  >
 
   <select
     id="travelMode"
@@ -608,7 +696,42 @@ async function getShopCurrentPosition() {
 
 
 // お店を検索
+// 検索文字から「近くの」などを取り除く
+function normalizeSearchKeyword(text) {
+  return text
+    .replace(/近くの|近所の|周辺の|付近の|近辺の/g, "")
+    .trim();
+}
 
+// チェーン店・お店の検索か判定
+function isStoreSearchKeyword(keyword) {
+  return /コンビニ|セブン|7.?eleven|ファミマ|ファミリーマート|ローソン|lawson|ミニストップ|ministop|イオン|aeon|スーパー|スーパーマーケット|薬局|ドラッグストア|ドラッグ|マツモトキヨシ|マツキヨ|ウエルシア|スギ薬局|コスモス|サンドラッグ|ツルハ|牛丼|吉野家|すき家|松屋|なか卯|ラーメン|寿司|回転寿司|焼肉|カフェ|ガスト|サイゼリヤ|飲食店|店|お店/i.test(keyword);
+}
+
+// チェーン店の名前を検索用の文字列にする
+function getStoreSearchRegex(keyword) {
+  if (/セブン|7.?eleven/i.test(keyword)) {
+    return "セブン|7-ELEVEN|7-Eleven";
+  }
+
+  if (/ファミマ|ファミリーマート/i.test(keyword)) {
+    return "ファミリーマート|FamilyMart";
+  }
+
+  if (/ローソン|lawson/i.test(keyword)) {
+    return "ローソン|LAWSON";
+  }
+
+  if (/ミニストップ|ministop/i.test(keyword)) {
+    return "ミニストップ|MINISTOP";
+  }
+
+  if (/イオン|aeon/i.test(keyword)) {
+    return "イオン|AEON";
+  }
+
+  return keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 // お店を検索（コンビニ対応・店舗補完機能付き）
 async function searchNearbyShops() {
 
@@ -616,7 +739,7 @@ async function searchNearbyShops() {
   const status = document.getElementById("shopSearchStatus");
   const results = document.getElementById("shopSearchResults");
 
-  const keyword = input.value.trim();
+  const keyword = normalizeSearchKeyword(input.value);
 
   if (!keyword) {
     alert("お店の名前を入力してください");
@@ -633,21 +756,55 @@ async function searchNearbyShops() {
     const lat = point[0];
     const lon = point[1];
 
-    const isConvenience =
-      /コンビニ|セブン|7.?eleven|ファミマ|ファミリーマート|ローソン|lawson|ミニストップ|ministop/i.test(keyword);
+   const isConvenience =
+  /コンビニ|セブン|7.?eleven|ファミマ|ファミリーマート|ローソン|lawson|ミニストップ|ministop/i.test(keyword);
+
+const isChainStore = isStoreSearchKeyword(keyword);
 
     let data = [];
 
-    if (isConvenience) {
+    if (isChainStore) {
 
       status.textContent = "周辺のコンビニを検索しています...";
 
       // OpenStreetMapから5km以内のコンビニを取得
-      const query = `
-        [out:json][timeout:25];
-        nwr["shop"="convenience"](around:5000,${lat},${lon});
-        out center tags;
-      `;
+      let searchCondition = "";
+
+if (/コンビニ|セブン|7.?eleven|ファミマ|ファミリーマート|ローソン|lawson|ミニストップ|ministop/i.test(keyword)) {
+  searchCondition = `
+    nwr["shop"="convenience"](around:5000,${lat},${lon});
+  `;
+} else if (/牛丼|吉野家|すき家|松屋|なか卯/i.test(keyword)) {
+  searchCondition = `
+    nwr["amenity"~"restaurant|fast_food"]
+       ["cuisine"="beef_bowl"](around:5000,${lat},${lon});
+  `;
+} else if (/ラーメン/i.test(keyword)) {
+  searchCondition = `
+    nwr["amenity"~"restaurant|fast_food"]
+       ["cuisine"~"ramen"](around:5000,${lat},${lon});
+  `;
+} else if (/寿司|回転寿司/i.test(keyword)) {
+  searchCondition = `
+    nwr["amenity"~"restaurant|fast_food"]
+       ["cuisine"~"sushi"](around:5000,${lat},${lon});
+  `;
+} else if (/焼肉/i.test(keyword)) {
+  searchCondition = `
+    nwr["amenity"~"restaurant|fast_food"]
+       ["cuisine"~"yakiniku|barbecue"](around:5000,${lat},${lon});
+  `;
+} else {
+  searchCondition = `
+    nwr["name"~"${keyword}",i](around:5000,${lat},${lon});
+  `;
+}
+
+const query = `
+  [out:json][timeout:25];
+  ${searchCondition}
+  out center tags;
+`;
 
       const servers = [
         "https://overpass-api.de/api/interpreter",
@@ -960,9 +1117,43 @@ L.marker(shopPoint, {
 }
 
 // 検索ボタン
-document.getElementById("shopSearchButton").onclick =
-  searchNearbyShops;
+// 検索内容によってお店検索かナビかを切り替える
+async function handleUnifiedSearch() {
 
+  const input = document.getElementById("shopSearchInput");
+  const keyword = normalizeSearchKeyword(input.value);
+
+  if (!keyword) {
+    alert("検索したい場所やお店を入力してください");
+    return;
+  }
+
+  input.value = keyword;
+
+  if (isStoreSearchKeyword(keyword)) {
+
+    // お店なら近い順に検索
+    searchNearbyShops();
+
+  } else {
+
+    // 駅や住所などならナビを開始
+    startNavigation();
+
+  }
+}
+
+// 検索ボタン
+document.getElementById("shopSearchButton").onclick =
+  handleUnifiedSearch;
+
+// Enterキーでも検索
+document.getElementById("shopSearchInput")
+  .addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+      handleUnifiedSearch();
+    }
+  });
 
 // Enterキーでも検索
 document.getElementById("shopSearchInput")
@@ -2066,8 +2257,8 @@ function getNavigationText(step) {
 
 // 目的地までのルートを取得
 async function startNavigation(shopDestination = null) {
-  const destinationText =
-    document.getElementById("destinationInput").value.trim();
+ const destinationText =
+  document.getElementById("shopSearchInput").value.trim();
 
   const mode =
     document.getElementById("travelMode").value;
@@ -2421,8 +2612,8 @@ function receiveAIDestination() {
     }
 
     // 目的地を入力欄に表示
-    document.getElementById("destinationInput").value =
-      destination.name || "AIおすすめスポット";
+    document.getElementById("shopSearchInput").value =
+  destination.name || "AIおすすめスポット";
 
     // 地図を目的地に移動
     userMovedMap = true;
