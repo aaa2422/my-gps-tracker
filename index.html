@@ -2674,8 +2674,8 @@ function openFeature(feature) {
   setTimeout(function() {
     map.invalidateSize();
   }, 300);
+  
 }
-
 function goHome() {
 
   document.getElementById("mainScreen").style.display = "none";
@@ -2683,8 +2683,12 @@ function goHome() {
   document.getElementById("homeScreen").style.display = "block";
 
   document.getElementById("homeButton").style.display = "none";
-}
 
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+}
 </script>
 
 </body>
