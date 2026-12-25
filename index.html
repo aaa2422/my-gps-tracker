@@ -223,6 +223,57 @@ button:disabled {
   margin: 8px 0;
   background: #475569;
 }
+  /* ルート検索結果 */
+#routeResults {
+  margin-top: 12px;
+}
+
+.route-card {
+  width: 100%;
+  margin: 5px 0;
+  padding: 14px;
+  background: white;
+  color: #172033;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.route-card.selected {
+  border: 2px solid #2563eb;
+  background: #eff6ff;
+}
+
+.route-card:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+.route-card strong {
+  font-size: 17px;
+}
+
+.route-card small {
+  display: block;
+  margin-top: 5px;
+  color: #64748b;
+}
+
+#selectedRouteDetails {
+  margin-top: 12px;
+  padding: 14px;
+  background: white;
+  border-radius: 12px;
+  line-height: 1.8;
+}
+
+.route-step {
+  padding: 9px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
 </style>
 </head>
 
@@ -405,6 +456,11 @@ button:disabled {
   <div id="navigationStatus">
     目的地を入力してください
   </div>
+  <!-- 4種類のルート一覧 -->
+<div id="routeResults"></div>
+
+<!-- 選択したルートの詳しい情報 -->
+<div id="selectedRouteDetails"></div>
   <div id="nearbyDestinationResults"
      style="margin-top:12px;">
   </div>
@@ -1466,16 +1522,23 @@ const TAXI_FARES = [
 ];
 
 // 料金表示の切り替え
+// 移動方法を変更したとき
 document.getElementById("travelMode").addEventListener(
   "change",
   function() {
-    const isTaxi = this.value === "taxi";
+
+    const mode = this.value;
 
     document.getElementById("taxiFareOptions").style.display =
-      isTaxi ? "block" : "none";
+      mode === "taxi" ? "block" : "none";
 
-    document.getElementById("taxiFareEstimate").style.display =
-      "none";
+    // 検索済みなら、選んだ方法にすぐ切り替える
+    if (navigationRouteResults[mode]) {
+      selectTravelMode(mode);
+    } else {
+      document.getElementById("taxiFareEstimate").style.display =
+        "none";
+    }
   }
 );
 
@@ -2232,91 +2295,96 @@ function getNavigationText(step) {
 }
 
 // 目的地までのルートを取得
-async function startNavigation(shopDestination = null) {
- const destinationText =
-  document.getElementById("shopSearchInput").value.trim();
+// 検索した4種類のルートを保存する
+let navigationRouteResults = {};
 
-  const mode =
-    document.getElementById("travelMode").value;
+// 目的地までのルートを取得
+async function startNavigation(shopDestination = null) {
+
+  const destinationText =
+    document.getElementById("shopSearchInput").value.trim();
 
   const status =
     document.getElementById("navigationStatus");
 
+  const results =
+    document.getElementById("routeResults");
+
+  const details =
+    document.getElementById("selectedRouteDetails");
+
   if (!destinationText && !shopDestination) {
-  alert("目的地を入力してください");
-  return;
-}
-
-  // 現在地が取得できていない場合はGPSを取得する
-if (!currentPosition) {
-  if (!window.isSecureContext) {
-    alert("位置情報を取得するにはHTTPS接続が必要です");
+    alert("目的地を入力してください");
     return;
   }
 
-  if (!navigator.geolocation) {
-    alert("このブラウザは位置情報に対応していません");
-    return;
-  }
+  // 前の検索結果を消す
+  results.innerHTML = "";
+  details.innerHTML = "";
+  navigationRouteResults = {};
 
-  status.textContent = "現在地を取得しています...";
+  document.getElementById("navigationInstruction").textContent =
+    "ルート検索中...";
+
+  document.getElementById("navigationDistance").textContent = "";
+
+  // 現在地を取得
+  if (!currentPosition) {
+
+    if (!navigator.geolocation) {
+      alert("このブラウザは位置情報に対応していません");
+      return;
+    }
+
+    status.textContent = "現在地を取得しています...";
+
+    try {
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          reject,
+          {
+            enableHighAccuracy: true,
+            maximumAge: 0,
+            timeout: 20000
+          }
+        );
+      });
+
+      currentPosition = [
+        position.coords.latitude,
+        position.coords.longitude
+      ];
+
+    } catch (error) {
+      status.textContent = "現在地を取得できませんでした";
+      alert("位置情報を許可してください");
+      return;
+    }
+  }
 
   try {
-    const position = await new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(
-        resolve,
-        reject,
-        {
-          enableHighAccuracy: true,
-          maximumAge: 0,
-          timeout: 20000
-        }
-      );
-    });
 
-    currentPosition = [
-      position.coords.latitude,
-      position.coords.longitude
-    ];
-
-    status.textContent = "現在地を取得しました";
-
-  } catch (error) {
-    alert("位置情報を取得できませんでした。位置情報を許可してください。");
-    status.textContent = "位置情報の取得に失敗しました";
-    return;
-  }
-}
-
-  status.textContent = "目的地を検索しています...";
-
-  try {
-    // 目的地の住所を検索
-
-    // 目的地の位置を決める
+    // 目的地の位置を取得
     let destination;
     let destinationName;
 
     if (shopDestination) {
 
-      // お店のマーカーから直接座標を取得
       destination = [
         Number(shopDestination.lat),
         Number(shopDestination.lon)
       ];
 
-      destinationName = shopDestination.name;
-
-      status.textContent =
-        destinationName + "へのルートを検索しています...";
+      destinationName =
+        shopDestination.name || "目的地";
 
     } else {
 
-      // 通常の目的地検索
       status.textContent = "目的地を検索しています...";
 
       const searchURL =
-        "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" +
+        "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=jp&q=" +
         encodeURIComponent(destinationText);
 
       const searchResponse = await fetch(searchURL);
@@ -2336,101 +2404,304 @@ if (!currentPosition) {
         Number(searchData[0].lon)
       ];
 
-      destinationName = searchData[0].display_name;
+      destinationName =
+        searchData[0].display_name;
     }
 
     navigationDestination = destination;
 
-    status.textContent = "ルートを検索しています...";
-
-    // 移動方法に応じたルート検索
-    const server = ROUTING_SERVERS[mode];
-
-    const routeURL =
-  server + "/route/v1/driving/" +
-  currentPosition[1] + "," + currentPosition[0] + ";" +
-  destination[1] + "," + destination[0] +
-  "?steps=true&geometries=geojson&overview=full";
-
-    const routeResponse = await fetch(routeURL);
-
-    if (!routeResponse.ok) {
-      throw new Error("ルートを取得できませんでした");
-    }
-
-    const routeData = await routeResponse.json();
-
-    if (routeData.code !== "Ok" ||
-        !routeData.routes ||
-        routeData.routes.length === 0) {
-      throw new Error("この目的地へのルートが見つかりません");
-    }
-
-    const route = routeData.routes[0];
-
-    // 前のルートを消す
-    navigationRouteLayer.clearLayers();
-
-    // ルートを地図に表示
-    const routePoints = route.geometry.coordinates.map(
-      coordinate => [coordinate[1], coordinate[0]]
-    );
-
-    const routeLine = L.polyline(routePoints, {
-      color: "#2563eb",
-      weight: 7,
-      opacity: 0.85
-    }).addTo(navigationRouteLayer);
-
-    // 目的地マーカー
-L.marker(destination)
-  .bindPopup(
-    document.createTextNode("目的地：" + destinationName)
-  )
-  .addTo(navigationRouteLayer);
-
-    // ルート全体を表示
-    userMovedMap = true;
-
-map.fitBounds(routeLine.getBounds(), {
-  padding: [40, 40]
-});
-
-    // 案内ステップを保存
-    navigationSteps = route.legs.flatMap(
-      leg => leg.steps
-    );
-
-    currentNavigationStep = 0;
-    navigationActive = true;
-
-    // 所要時間と距離
+    // 4種類のルートを検索
     status.textContent =
-      "ルート設定完了：" +
-      formatDistance(route.distance) +
-      " / 約" +
-      Math.ceil(route.duration / 60) +
-      "分";
-        // タクシーの場合は料金を計算
-    if (mode === "taxi") {
-      await calculateTaxiFare(
-        route.distance,
-        route.duration,
-        currentPosition
-      );
-    } else {
-      document.getElementById("taxiFareEstimate").style.display =
-        "none";
+      "徒歩・自転車・車のルートをまとめて検索しています...";
+
+    const modes = ["foot", "bike", "car"];
+
+    const routePromises = modes.map(async function(mode) {
+
+      try {
+
+        const server = ROUTING_SERVERS[mode];
+
+        const routeURL =
+          server + "/route/v1/driving/" +
+          currentPosition[1] + "," + currentPosition[0] + ";" +
+          destination[1] + "," + destination[0] +
+          "?steps=true&geometries=geojson&overview=full";
+
+        const response = await fetch(routeURL);
+
+        if (!response.ok) {
+          throw new Error("ルート取得エラー");
+        }
+
+        const data = await response.json();
+
+        if (
+          data.code !== "Ok" ||
+          !data.routes ||
+          data.routes.length === 0
+        ) {
+          throw new Error("ルートがありません");
+        }
+
+        navigationRouteResults[mode] = data.routes[0];
+
+      } catch (error) {
+
+        console.error(mode + "ルート検索失敗:", error);
+
+        navigationRouteResults[mode] = null;
+      }
+    });
+
+    await Promise.all(routePromises);
+
+    // タクシーは車と同じルートを使用
+    navigationRouteResults.taxi =
+      navigationRouteResults.car;
+
+    if (
+      !navigationRouteResults.foot &&
+      !navigationRouteResults.bike &&
+      !navigationRouteResults.car
+    ) {
+      throw new Error("すべてのルートを取得できませんでした");
     }
 
-    updateNavigationProgress(currentPosition);
+    // 目的地の名前を保存
+    window.navigationDestinationName = destinationName;
+
+    // 4種類の結果を表示
+    renderNavigationResults();
+
+    status.textContent =
+      "目的地：" + destinationName + " の検索が完了しました";
+
+    // 現在選択されている移動方法を表示
+    const selectedMode =
+      document.getElementById("travelMode").value;
+
+    if (navigationRouteResults[selectedMode]) {
+      await selectTravelMode(selectedMode);
+    } else {
+
+      // 選択中の方法が取得できなかったら、取得できた方法を選択
+      const firstAvailable =
+        ["foot", "bike", "car"].find(
+          mode => navigationRouteResults[mode]
+        );
+
+      document.getElementById("travelMode").value =
+        firstAvailable;
+
+      await selectTravelMode(firstAvailable);
+    }
 
   } catch (error) {
+
     status.textContent = error.message;
-    console.error("ナビエラー", error);
+
+    console.error("ナビエラー:", error);
   }
 }
 
+
+// 4種類のルート一覧を表示
+function renderNavigationResults() {
+
+  const results =
+    document.getElementById("routeResults");
+
+  const modes = [
+    { id: "foot", name: "徒歩", icon: "🚶" },
+    { id: "bike", name: "自転車", icon: "🚲" },
+    { id: "car", name: "車", icon: "🚗" },
+    { id: "taxi", name: "タクシー", icon: "🚕" }
+  ];
+
+  results.innerHTML =
+    "<h3>移動方法を選択してください</h3>";
+
+  modes.forEach(function(mode) {
+
+    const route =
+      navigationRouteResults[mode.id];
+
+    const button = document.createElement("button");
+
+    button.className = "route-card";
+    button.id = "routeCard_" + mode.id;
+
+    if (!route) {
+
+      button.disabled = true;
+
+      button.innerHTML =
+        "<span><strong>" + mode.icon + " " +
+        mode.name + "</strong><small>ルートを取得できませんでした</small></span>" +
+        "<span>利用不可</span>";
+
+    } else {
+
+      const minutes = Math.ceil(route.duration / 60);
+
+      button.innerHTML =
+        "<span><strong>" + mode.icon + " " +
+        mode.name + "</strong><small>" +
+        formatDistance(route.distance) +
+        " ・ 約" + minutes + "分</small></span>" +
+        "<span>選択する →</span>";
+
+      button.onclick = function() {
+        selectTravelMode(mode.id);
+      };
+    }
+
+    results.appendChild(button);
+  });
+}
+
+
+// 選択した移動方法の詳しい情報を表示
+async function selectTravelMode(mode) {
+
+  const route = navigationRouteResults[mode];
+
+  if (!route) {
+    alert("この移動方法のルートは取得できませんでした");
+    return;
+  }
+
+  document.getElementById("travelMode").value = mode;
+
+  const taxiOptions =
+    document.getElementById("taxiFareOptions");
+
+  taxiOptions.style.display =
+    mode === "taxi" ? "block" : "none";
+
+  // 選択中のボタンを強調
+  ["foot", "bike", "car", "taxi"].forEach(function(id) {
+
+    const card = document.getElementById("routeCard_" + id);
+
+    if (card) {
+      card.classList.toggle("selected", id === mode);
+    }
+  });
+
+  // 古いルートを消す
+  navigationRouteLayer.clearLayers();
+
+  // 選択したルートを地図に表示
+  const routePoints =
+    route.geometry.coordinates.map(function(coordinate) {
+      return [coordinate[1], coordinate[0]];
+    });
+
+  const routeLine = L.polyline(routePoints, {
+    color: "#2563eb",
+    weight: 7,
+    opacity: 0.85
+  }).addTo(navigationRouteLayer);
+
+  // 目的地マーカー
+  L.marker(navigationDestination)
+    .bindPopup(
+      document.createTextNode(
+        "目的地：" + (window.navigationDestinationName || "")
+      )
+    )
+    .addTo(navigationRouteLayer);
+
+  // 地図をルート全体に合わせる
+  userMovedMap = true;
+
+  map.fitBounds(routeLine.getBounds(), {
+    padding: [40, 40]
+  });
+
+  // 案内ステップを保存
+  navigationSteps = route.legs.flatMap(
+    leg => leg.steps
+  );
+
+  currentNavigationStep = 0;
+  navigationActive = true;
+
+  const modeNames = {
+    foot: "徒歩",
+    bike: "自転車",
+    car: "車",
+    taxi: "タクシー"
+  };
+
+  const minutes = Math.ceil(route.duration / 60);
+
+  document.getElementById("navigationStatus").textContent =
+    modeNames[mode] + "のルート：" +
+    formatDistance(route.distance) +
+    " / 約" + minutes + "分";
+
+  // 詳細情報を表示
+  const details =
+    document.getElementById("selectedRouteDetails");
+
+  let html =
+    "<h3>" + modeNames[mode] + "での詳しい案内</h3>" +
+    "<b>目的地：</b>" +
+    escapeShopText(window.navigationDestinationName || "") +
+    "<br>" +
+    "<b>移動距離：</b>" +
+    formatDistance(route.distance) +
+    "<br>" +
+    "<b>予想所要時間：</b>約" + minutes + "分<br>";
+
+  html += "<hr><b>道順</b>";
+
+  if (navigationSteps.length === 0) {
+
+    html += "<p>詳しい道順情報はありません。</p>";
+
+  } else {
+
+    navigationSteps.forEach(function(step, index) {
+
+      const instruction =
+        escapeShopText(getNavigationText(step));
+
+      html +=
+        "<div class='route-step'>" +
+        "<b>" + (index + 1) + ".</b> " +
+        instruction +
+        "<br><small>約" +
+        formatDistance(step.distance) +
+        "</small></div>";
+    });
+  }
+
+  details.innerHTML = html;
+
+  // タクシーの場合は料金を計算
+  const fareDisplay =
+    document.getElementById("taxiFareEstimate");
+
+  if (mode === "taxi") {
+
+    await calculateTaxiFare(
+      route.distance,
+      route.duration,
+      currentPosition
+    );
+
+  } else {
+
+    fareDisplay.style.display = "none";
+  }
+
+  // 現在地から次の案内を表示
+  updateNavigationProgress(currentPosition);
+}
 // GPSでナビの進み具合を確認
 function updateNavigationProgress(point) {
   if (!navigationActive || navigationSteps.length === 0) {
