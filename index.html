@@ -797,6 +797,28 @@ function getStoreSearchRegex(keyword) {
 }
 // お店を検索（コンビニ対応・店舗補完機能付き）
 async function searchNearbyShops() {
+  // 選んだお店への案内を開始
+function startNavigationToShop(shop) {
+
+  // 検索結果の一覧をすべて消す
+  document.getElementById("shopSearchResults").innerHTML = "";
+
+  // 地図上のお店のピンもすべて消す
+  shopSearchLayer.clearLayers();
+
+  // 保存している検索結果も消す
+  shopSearchData = [];
+
+  document.getElementById("shopSearchStatus").textContent =
+    "選択したお店への案内を開始します";
+
+  // 選んだお店へのナビを開始
+  startNavigation({
+    lat: Number(shop.lat),
+    lon: Number(shop.lon),
+    name: shop.name || "お店"
+  });
+}
 
   const input = document.getElementById("shopSearchInput");
   const status = document.getElementById("shopSearchStatus");
@@ -1040,11 +1062,7 @@ const navigationButton = document.createElement("button");
 navigationButton.textContent = "ここまで案内する";
 
 navigationButton.onclick = function() {
-  startNavigation({
-    lat: Number(shop.lat),
-    lon: Number(shop.lon),
-    name: shop.name || "お店"
-  });
+  startNavigationToShop(shop);
 };
 
 popupContent.appendChild(title);
@@ -1086,18 +1104,48 @@ L.marker(shopPoint, {
       item.appendChild(distance);
 
       item.onclick = function() {
-        map.setView([shop.lat, shop.lon], 17);
 
-        shopSearchLayer.eachLayer(layer => {
-          if (
-            layer.getLatLng &&
-            layer.getLatLng().lat === shop.lat &&
-            layer.getLatLng().lng === shop.lon
-          ) {
-            layer.openPopup();
-          }
-        });
-      };
+  // 以前選んだお店の確認画面を消す
+  results.querySelectorAll(".shop-confirmation").forEach(
+    element => element.remove()
+  );
+
+  // 確認画面を作る
+  const confirmation = document.createElement("div");
+
+  confirmation.className = "shop-confirmation";
+
+  confirmation.style.padding = "12px";
+  confirmation.style.marginTop = "10px";
+  confirmation.style.background = "#eff6ff";
+  confirmation.style.borderRadius = "10px";
+
+  const question = document.createElement("p");
+
+  question.textContent =
+    "📍 " + shop.name + " に案内しますか？";
+
+  question.style.fontWeight = "bold";
+
+  const navigationButton = document.createElement("button");
+
+  navigationButton.textContent = "ここに案内する";
+
+  navigationButton.style.width = "100%";
+
+  navigationButton.onclick = function(event) {
+
+    event.stopPropagation();
+
+    startNavigationToShop(shop);
+
+  };
+
+  confirmation.appendChild(question);
+  confirmation.appendChild(navigationButton);
+
+  item.appendChild(confirmation);
+};
 
       results.appendChild(item);
     });
