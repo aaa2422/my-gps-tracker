@@ -1483,25 +1483,53 @@ document.getElementById("travelMode").addEventListener(
 async function getTaxiPrefecture(point) {
   try {
     const url =
-      "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
-      point[0] + "&lon=" + point[1];
+      "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="
+      + point[0]
+      + "&lon="
+      + point[1]
+      + "&accept-language=ja";
 
     const response = await fetch(url);
 
     if (!response.ok) {
-      throw new Error("地域取得失敗");
+      throw new Error("地域情報を取得できませんでした");
     }
 
     const data = await response.json();
 
-    return data.address?.state || "";
+    console.log("住所情報:", data.address);
+
+    const address = data.address || {};
+
+    // 都道府県名を取得
+    let prefecture =
+      address.state ||
+      address.province ||
+      address.prefecture ||
+      "";
+
+    // 英語表記や地域コードにも対応
+    if (
+      prefecture.includes("Osaka") ||
+      prefecture.includes("大阪") ||
+      address["ISO3166-2-lvl4"] === "JP-27"
+    ) {
+      return "大阪府";
+    }
+
+    if (prefecture.includes("Tokyo")) return "東京都";
+    if (prefecture.includes("Fukuoka")) return "福岡県";
+    if (prefecture.includes("Hokkaido")) return "北海道";
+    if (prefecture.includes("Kanagawa")) return "神奈川県";
+    if (prefecture.includes("Aichi")) return "愛知県";
+
+    return prefecture || "地域不明";
 
   } catch (error) {
-    console.error("地域取得エラー", error);
+    console.error("地域取得エラー:", error);
     return "";
   }
 }
-
 // 地域に合った料金設定を取得
 function getTaxiFareSetting(prefecture) {
   return TAXI_FARES.find(
