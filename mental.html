@@ -4,11 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>My GPS Tracker</title>
-
-<link rel="stylesheet"
-href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>こころケア</title>
 
 <style>
 * {
@@ -18,2572 +14,605 @@ href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 body {
   margin: 0;
   font-family: sans-serif;
-  background: #eef2f7;
-  color: #172033;
+  background: #f7f4fb;
+  color: #333;
 }
 
 header {
-  background: #111827;
+  background: linear-gradient(135deg, #b99be8, #e4b8dc);
   color: white;
-  padding: 15px;
+  padding: 25px 15px;
+  text-align: center;
 }
 
-h1 {
+header h1 {
+  margin: 0 0 8px;
+}
+
+header p {
   margin: 0;
-  font-size: 22px;
 }
 
-main {
-  padding: 12px;
+.container {
+  max-width: 650px;
+  margin: 20px auto;
+  padding: 0 15px 40px;
 }
 
-#map {
-  height: 55vh;
-  min-height: 300px;
-  border-radius: 12px;
-}
-
-.panel {
+.card {
   background: white;
-  padding: 15px;
-  margin-top: 12px;
-  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  box-shadow: 0 3px 12px #0000000d;
 }
 
-button {
-  padding: 12px;
-  margin: 4px;
-  border: none;
-  border-radius: 8px;
-  background: #2563eb;
-  color: white;
-  font-size: 15px;
-  cursor: pointer;
+h2 {
+  font-size: 19px;
+  margin-top: 0;
 }
 
-button:disabled {
-  opacity: 0.5;
-}
-
-/* 状態表示 */
-
-#status {
-  font-weight: bold;
-  margin-bottom: 10px;
-}
-
-#activity {
-  padding: 14px;
-  margin: 12px 0;
-  border-radius: 10px;
-  font-size: 18px;
-  font-weight: bold;
-  text-align: center;
-  background: #dbeafe;
-  color: #1d4ed8;
-  transition: background 0.3s, color 0.3s;
-}
-
-#activity.walking {
-  background: #dcfce7;
-  color: #166534;
-}
-
-#activity.still {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-#activity.waiting {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-/* 歩数 */
-
-#stepCount {
-  font-size: 30px;
-  font-weight: bold;
-  color: #2563eb;
-  text-align: center;
-  margin: 10px 0;
-}
-
-/* ログイン画面 */
-
-#loginScreen {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  background: #111827;
-  color: white;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  font-family: sans-serif;
-}
-
-#passwordInput {
-  padding: 12px;
-  font-size: 18px;
-  border-radius: 8px;
-  border: none;
-  margin: 10px;
-  width: 240px;
-}
-
-#loginButton {
-  padding: 12px 30px;
-  font-size: 16px;
-}
-
-#loginError {
-  color: #f87171;
-}
-  /* GPS現在地ピン */
-
-.gps-pin {
-  width: 20px;
-  height: 20px;
-  border: 3px solid white;
-  border-radius: 50%;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-}
-
-.gps-pin.walking {
-  background: #22c55e;
-}
-
-.gps-pin.still {
-  background: #2563eb;
-}
-
-.gps-pin.waiting {
-  background: #f59e0b;
-}
-  /* =========================
-   ホーム画面
-========================= */
-
-  #homeScreen {
-  padding: 20px 12px;
-  background: #eef2f7;
-}
-
-.home-title {
-  text-align: center;
-  margin: 15px 0 8px;
-  font-size: 26px;
-  font-weight: bold;
-}
-
-.home-description {
-  text-align: center;
-  color: #64748b;
-  margin-bottom: 25px;
-}
-
-.home-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-}
-
-.home-card {
-  min-height: 125px;
-  margin: 0;
-  padding: 18px 10px;
-  border-radius: 16px;
-  background: white;
-  color: #172033;
-  border: 2px solid #e2e8f0;
-  box-shadow: 0 3px 8px #00000012;
-  font-size: 16px;
-  font-weight: bold;
-}
-
-.home-card:active {
-  background: #dbeafe;
-}
-
-.home-icon {
-  display: block;
-  font-size: 32px;
-  margin-bottom: 10px;
-}
-
-#mainScreen {
-  display: none;
-  padding: 12px;
-}
-
-#homeButton {
-  display: none;
-  margin: 8px 0;
-  background: #475569;
-}
-  /* ルート検索結果 */
-#routeResults {
-  margin-top: 12px;
-}
-
-.route-card {
-  width: 100%;
-  margin: 5px 0;
-  padding: 14px;
-  background: white;
-  color: #172033;
-  border: 2px solid #e2e8f0;
-  border-radius: 12px;
-  text-align: left;
+.level-area {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
 }
 
-.route-card.selected {
-  border: 2px solid #2563eb;
-  background: #eff6ff;
+.level {
+  font-size: 24px;
+  font-weight: bold;
+  color: #986acb;
 }
 
-.route-card:disabled {
-  background: #f1f5f9;
-  color: #94a3b8;
-}
-
-.route-card strong {
-  font-size: 17px;
-}
-
-.route-card small {
-  display: block;
-  margin-top: 5px;
-  color: #64748b;
-}
-
-#selectedRouteDetails {
+.exp-bar {
+  height: 12px;
+  background: #eee8f6;
+  border-radius: 20px;
+  overflow: hidden;
   margin-top: 12px;
+}
+
+.exp-fill {
+  height: 100%;
+  width: 0%;
+  background: #b58bdd;
+  transition: width .3s;
+}
+
+.question {
+  font-size: 17px;
+  font-weight: bold;
+  line-height: 1.6;
+  margin-bottom: 15px;
+}
+
+.answers {
+  display: grid;
+  gap: 10px;
+}
+
+.answer-btn {
+  border: 2px solid #e8dff2;
+  background: #fff;
+  padding: 13px;
+  border-radius: 12px;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.answer-btn.selected {
+  background: #f0e7fc;
+  border-color: #a77bd2;
+  color: #7546a8;
+  font-weight: bold;
+}
+
+button {
+  font-family: inherit;
+}
+
+.main-btn {
+  display: block;
+  width: 100%;
+  border: none;
+  background: #a77bd2;
+  color: white;
   padding: 14px;
-  background: white;
   border-radius: 12px;
-  line-height: 1.8;
-}
-
-.route-step {
-  padding: 9px 0;
-  border-bottom: 1px solid #e2e8f0;
-}
-  /* ナビの次の案内 */
-#navigationInstruction {
-  background: #eff6ff;
-  border: 2px solid #2563eb;
-  border-radius: 12px;
-  padding: 18px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
   margin-top: 15px;
-  font-size: 23px;
-  font-weight: bold;
-  text-align: center;
-  line-height: 1.5;
 }
 
-#navigationDistance {
-  background: white;
-  padding: 12px;
-  margin-top: 8px;
-  border-radius: 10px;
-  text-align: center;
-  font-size: 18px;
-  font-weight: bold;
+.main-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
 }
 
-/* こころクエスト（ナイスmap内の独立画面） */
+.sub-btn {
+  background: #eee8f6;
+  color: #7546a8;
+}
 
-#wellnessScreen{--w-purple:#7565c9;--w-purple-dark:#5546a5;--w-lavender:#eeeaff;--w-ink:#302d43;--w-muted:#77748b;--w-white:#fff;padding:12px;background:linear-gradient(180deg,#f0edff 0,#fbfaff 340px);color:var(--w-ink);}
-#wellnessScreen .app{max-width:760px;margin:0 auto;padding:8px 4px 32px;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
-#wellnessScreen .hero{background:linear-gradient(130deg,#796bd0,#a18ee8);color:white;border-radius:26px;padding:22px;box-shadow:0 12px 28px #7565c933;position:relative;overflow:hidden}
-#wellnessScreen .hero:after{content:"✦";position:absolute;right:25px;top:8px;font-size:70px;opacity:.18}
-#wellnessScreen .hero h2{font-size:24px;margin:0 0 8px}#wellnessScreen .hero p{margin:0;line-height:1.7;font-size:14px;max-width:500px;color:#f4f1ff}
-#wellnessScreen .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 20px}
-#wellnessScreen .stat{background:white;border:1px solid #eeeafa;border-radius:18px;padding:13px;text-align:center;box-shadow:0 4px 12px #493e7b0a}
-#wellnessScreen .stat strong{display:block;font-size:20px;color:var(--w-purple-dark)}#wellnessScreen .stat span{font-size:11px;color:var(--w-muted)}
-#wellnessScreen .panel{background:white;border:1px solid #eeeafa;border-radius:22px;padding:19px;margin-top:14px;box-shadow:0 5px 18px #493e7b0a}
-#wellnessScreen .panel h3{margin:0 0 5px;font-size:18px}#wellnessScreen .sub{font-size:13px;color:var(--w-muted);margin:0 0 15px;line-height:1.6}
-#wellnessScreen .progress-line{height:9px;background:#eeeafa;border-radius:99px;overflow:hidden;margin:12px 0 6px}
-#wellnessScreen .progress-fill{height:100%;width:0;background:linear-gradient(90deg,#8172d8,#b09df0);border-radius:99px;transition:width .2s}
-#wellnessScreen .progress-meta{display:flex;justify-content:space-between;color:var(--w-muted);font-size:12px}
-#wellnessScreen .question{padding:15px 0;border-bottom:1px solid #f0eef7}#wellnessScreen .question:last-child{border-bottom:0}
-#wellnessScreen .qtop{display:flex;gap:10px;align-items:flex-start;margin-bottom:11px}
-#wellnessScreen .qnum{flex:0 0 28px;height:28px;border-radius:10px;background:var(--w-lavender);color:var(--w-purple-dark);display:grid;place-items:center;font-weight:800;font-size:13px}
-#wellnessScreen .qtext{font-weight:700;line-height:1.55;font-size:15px;padding-top:3px}
-#wellnessScreen .options{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-#wellnessScreen .option{border:1px solid #e7e3f2;background:#fff;border-radius:12px;padding:10px 4px;font-size:12px;color:#5c5870;margin:0}
-#wellnessScreen .option.selected{background:#eeeaff;border:2px solid var(--w-purple);color:var(--w-purple-dark);font-weight:800;padding:9px 3px}
-#wellnessScreen .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}
-#wellnessScreen .primary,#wellnessScreen .secondary{border:0;border-radius:14px;padding:13px 18px;font-weight:800;margin:0}
-#wellnessScreen .primary{background:var(--w-purple);color:white;flex:1;box-shadow:0 5px 12px #7565c933}
-#wellnessScreen .primary:disabled{opacity:.4;cursor:not-allowed}
-#wellnessScreen .secondary{background:#f1eff8;color:#615b7b}
-#wellnessScreen .notice{font-size:11px;color:var(--w-muted);line-height:1.6;margin-top:12px}
-#wellnessScreen .result{display:none}
-#wellnessScreen .result-card{border-radius:17px;background:linear-gradient(135deg,#f0edff,#fdf1f7);padding:17px;margin:12px 0}
-#wellnessScreen .result-card h4{margin:0 0 8px;color:var(--w-purple-dark)}#wellnessScreen .result-card p{margin:0;line-height:1.7;font-size:14px}
-#wellnessScreen .tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
-#wellnessScreen .tag{background:white;border:1px solid #e6e0f5;border-radius:999px;padding:6px 10px;font-size:11px;color:#62588f}
-#wellnessScreen .history-item{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #f0eef7;font-size:13px}
-#wellnessScreen .history-item:last-child{border:0}
-#wellnessScreen .hidden{display:none!important}
-#wellnessScreen textarea{width:100%;resize:vertical;border:1px solid #e3deef;border-radius:14px;padding:13px;font:inherit;font-size:14px;line-height:1.6;outline-color:#7565c9}
-@media(max-width:520px){#wellnessScreen .app{padding:4px 0 28px}#wellnessScreen .hero{padding:19px}#wellnessScreen .hero h2{font-size:21px}#wellnessScreen .options{grid-template-columns:repeat(2,1fr)}#wellnessScreen .option{padding:11px 5px}#wellnessScreen .option.selected{padding:10px 4px}#wellnessScreen .stats{gap:7px}#wellnessScreen .stat{padding:11px 5px}}
+textarea {
+  width: 100%;
+  min-height: 130px;
+  resize: vertical;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 13px;
+  font-size: 15px;
+  font-family: inherit;
+}
 
+.progress {
+  color: #9367bf;
+  font-weight: bold;
+  margin-bottom: 12px;
+}
+
+.hidden {
+  display: none;
+}
+
+.result-box {
+  background: #f7f0ff;
+  padding: 16px;
+  border-radius: 13px;
+  line-height: 1.8;
+  margin-top: 12px;
+}
+
+.history-item {
+  border-bottom: 1px solid #eee;
+  padding: 14px 0;
+}
+
+.history-item:last-child {
+  border-bottom: none;
+}
+
+.small {
+  color: #888;
+  font-size: 13px;
+}
+
+.back-btn {
+  display: inline-block;
+  color: #fff;
+  text-decoration: none;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+footer {
+  text-align: center;
+  color: #999;
+  font-size: 12px;
+  padding: 15px;
+  line-height: 1.7;
+}
 </style>
 </head>
 
 <body>
 
-<!-- パスワード画面 -->
-
-<div id="loginScreen">
-  <h2>ナイスmap</h2>
-  <p id="loginMessage">パスワードを設定してください</p>
-
-  <input
-    id="passwordInput"
-    type="password"
-    placeholder="パスワード（6文字以上）"
-  >
-
-  <input
-    id="confirmPasswordInput"
-    type="password"
-    placeholder="確認用パスワード"
-  >
-
-  <button id="loginButton">パスワードを設定</button>
-
-  <p id="loginError"></p>
-</div>
-
-
 <header>
-  <h1>ナイスmap</h1>
+  <h1>💗 こころケア</h1>
+  <p>今日の気持ちをゆっくり振り返ろう</p>
+  <a class="back-btn" href="index.html">← ナイスmapに戻る</a>
 </header>
-<!-- ホーム画面 -->
-<div id="homeScreen">
 
-  <div class="home-title">ナイスmap</div>
-  <div class="home-description">
-    使いたい機能を選んでください
-  </div>
+<div class="container">
 
-  <div class="home-grid">
-
-    <button class="home-card" onclick="openFeature('map')">
-      <span class="home-icon">🗺️</span>
-      地図・GPS
-    </button>
-
-    <button class="home-card" onclick="openFeature('navigation')">
-      <span class="home-icon">🚗</span>
-      目的地までナビ
-    </button>
-
-    <button class="home-card" onclick="openFeature('shops')">
-      <span class="home-icon">🏪</span>
-      周辺のお店検索
-    </button>
-
-    <button class="home-card" onclick="location.href='ai.html'">
-      <span class="home-icon">🤖</span>
-      AIに相談する
-    </button>
-
-    <button class="home-card" onclick="openFeature('wellness')">
-      <span class="home-icon">🌱</span>
-      こころクエスト
-    </button>
-
-    <button class="home-card" onclick="openFeature('gps')">
-      <span class="home-icon">👣</span>
-      歩数・移動記録
-    </button>
-
-    <button class="home-card" onclick="openFeature('settings')">
-      <span class="home-icon">⚙️</span>
-      設定
-    </button>
-
-  </div>
-</div>
-<main id="mainScreen">
-
-<button id="homeButton" onclick="goHome()">
-  🏠 ホームに戻る
-</button>
-<div id="mapAppContent">
-<div id="map"></div>
-
-<!-- AIチャットボタン -->
-<button
-  id="aiChatButton"
-  onclick="location.href='ai.html'"
-  style="
-    width:100%;
-    margin:12px 0 0;
-    padding:16px;
-    background:linear-gradient(135deg,#2563eb,#7c3aed);
-    color:white;
-    border:none;
-    border-radius:12px;
-    font-size:18px;
-    font-weight:bold;
-    box-shadow:0 3px 8px #0003;
-  "
->
-  🤖 AIに相談する
-</button>
-
-<!-- 周辺のお店検索 -->
-<!-- 周辺のお店検索 -->
-<div class="panel">
-  <h3>🔍 検索・ナビ</h3>
-
-  <input
-    id="shopSearchInput"
-    type="text"
-    placeholder="例：近くのコンビニ、近くのイオン、大阪駅"
-    style="width:100%; padding:12px; font-size:16px;"
-  >
-
-  <button id="shopSearchButton">
-    検索・案内開始
-  </button>
-
-  <button id="shopSearchClear">
-    検索結果を消去
-  </button>
-
-  <div id="shopSearchStatus" style="margin-top:10px;">
-    行きたい場所やお店を入力してください
-  </div>
-
-  <div id="shopSearchResults" style="margin-top:10px;"></div>
-
-</div>
-
-<div class="panel">
-
-  <div id="status">GPS待機中</div>
-
-  <div id="coords">現在地：未取得</div>
-  
-<div class="panel">
-  <h3>目的地までナビ</h3>
-
-  <select
-    id="travelMode"
-    style="width:100%; padding:12px; margin-top:10px; font-size:16px;"
-  >
-    <option value="foot">徒歩</option>
-    <option value="bike">自転車</option>
-    <option value="car">車</option>
-    <option value="taxi">タクシー</option>
-  </select>
-  <div id="taxiFareOptions" style="display:none; margin-top:10px;">
-
-   
-<label for="taxiRoadType">道路の種類</label>
-<select
-  id="taxiRoadType"
-  style="width:100%; padding:12px; margin-top:5px;"
->
-  <option value="ordinary">下道を利用</option>
-  <option value="highway">高速道路を利用する想定</option>
-</select>
-
-
-    <label for="taxiTraffic" style="display:block; margin-top:10px;">
-  渋滞の程度
-</label>
-    <select id="taxiTraffic"
-      style="width:100%; padding:12px; margin-top:5px;">
-      <option value="normal">通常</option>
-      <option value="light">少し渋滞</option>
-      <option value="heavy">激しい渋滞</option>
-    </select>
-
-  </div>
-  <button id="navigateButton">
-    案内開始
-  </button>
-
-  <button id="cancelNavigation">
-    案内終了
-  </button>
-
-  <div id="navigationStatus">
-    目的地を入力してください
-  </div>
-  <!-- 4種類のルート一覧 -->
-<div id="routeResults"></div>
-
-<!-- 選択したルートの詳しい情報 -->
-<div id="selectedRouteDetails"></div>
-  <div id="nearbyDestinationResults"
-     style="margin-top:12px;">
-  </div>
-
-  <div id="navigationInstruction"
-       style="font-size:20px; font-weight:bold; margin-top:10px;">
-    案内待機中
-  </div>
-
-  <div id="navigationDistance"></div>
-  <div id="taxiFareEstimate"
-     style="display:none; margin-top:12px; padding:12px;
-     background:#fff7ed; border:1px solid #fdba74;
-     border-radius:10px; line-height:1.7;">
-</div>
-</div>
-
-
-  <div id="compass">方位：未取得</div>
-
-  <div id="count">記録：0点</div>
-
-  <!-- 歩行・静止状態 -->
-
-  <div id="activity" class="waiting">
-    センサー待機中
-  </div>
-
-  <!-- 歩数表示 -->
-
-  <div>
-    歩数
-  </div>
-
-  <div id="stepCount">
-    0 歩
-  </div>
-
-  <button id="motionButton">
-    歩数・動作検出開始
-  </button>
-
-  <button id="resetSteps">
-    歩数リセット
-  </button>
-
-  <hr>
-
-  <button id="start">GPS記録開始</button>
-
-  <button id="stop" disabled>停止</button>
-
-  <button id="compassButton">コンパス開始</button>
-
-  <button id="export">CSV保存</button>
-
-  <button id="clear">記録消去</button>
-<hr>
-
-<h3>アプリ設定</h3>
-
-<button id="changePasswordButton">
-  パスワードを変更
-</button>
-
-<button id="logoutButton" style="background:#dc2626;">
-  ログアウト
-</button>
-</div>
-</div><!-- /mapAppContent -->
-
-<section id="wellnessScreen" style="display:none">
-<div class="app">
-<section class="hero">
-  <h2>今日のこころを冒険しよう！</h2>
-  <p>10個の質問に答えて、今の気持ちを整理しよう。正解・不正解はないよ。自分のペースで大丈夫。</p>
-</section>
-
-<section class="stats">
-  <div class="stat"><strong id="level">Lv.1</strong><span>こころレベル</span></div>
-  <div class="stat"><strong id="xp">0 XP</strong><span>経験値</span></div>
-  <div class="stat"><strong id="streak">0日</strong><span>連続記録</span></div>
-</section>
-
-<section class="panel" id="quizPanel">
-  <h3>🌱 今日の10問</h3>
-  <p class="sub">毎日同じ質問に答えることで、気持ちの変化を振り返れるよ。</p>
-  <div class="progress-line"><div class="progress-fill" id="progressFill"></div></div>
-  <div class="progress-meta"><span id="progressText">回答 0 / 10</span><span>あと少しずつ進もう</span></div>
-  <div id="questions"></div>
-
-  <div class="question" style="border-top:2px solid #eeeafa;margin-top:12px;padding-top:18px">
-    <div class="qtop">
-      <div class="qnum">✎</div>
-      <div class="qtext">今日のもやもやを書いてみよう</div>
+  <section class="card">
+    <div class="level-area">
+      <div>
+        <div class="small">あなたのレベル</div>
+        <div class="level" id="level">Lv.1</div>
+      </div>
+      <div style="text-align:right">
+        <div class="small">経験値</div>
+        <strong id="exp">0 EXP</strong>
+      </div>
     </div>
-    <p class="sub">うまくまとめなくて大丈夫。小さなことでも、まとまっていなくても、そのまま書いてね。</p>
-    <textarea id="worryInput" rows="5" maxlength="1200" placeholder="例：友達に言ったことを気にして、変に思われていないか心配……" style="width:100%;resize:vertical;border:1px solid #e3deef;border-radius:14px;padding:13px;font:inherit;font-size:14px;line-height:1.6;outline-color:#7565c9"></textarea>
-    <div class="progress-meta"><span>書ける範囲で大丈夫だよ</span><span id="charCount">0 / 1200</span></div>
-  </div>
-  <div class="actions">
-    <button class="primary" id="submitBtn" disabled>回答と今日のもやもやを送る</button>
-  </div>
-  <p class="notice">回答はこの端末のブラウザ内に保存されます。心の状態を診断するものではありません。</p>
-</section>
+    <div class="exp-bar">
+      <div class="exp-fill" id="expFill"></div>
+    </div>
+    <p class="small" id="nextLevel">次のレベルまであと100 EXP</p>
+  </section>
 
-<section class="panel result" id="resultPanel">
-  <h3>✨ 今日の振り返り</h3>
-  <p class="sub" id="resultDate"></p>
-  <div class="result-card"><h4 id="resultTitle">今日も一歩進めたね</h4><p id="resultMessage"></p></div>
-  <div class="result-card" style="background:#fff8e8"><h4>今日のもやもや</h4><p id="worryShown"></p></div>
-  <div class="result-card" style="background:#effaf5"><h4>こころクエストからの応援メッセージ</h4><p id="encouragement"></p></div>
-  <div class="result-card" style="background:#effaf5"><h4>今日の小さなミッション</h4><p id="mission"></p></div>
-  <div class="tags" id="resultTags"></div>
-  <p class="notice">これは回答をもとにした簡易的な振り返りです。現段階では外部AIには接続していません。AI分析を有効にするには、安全なサーバー経由でAI APIを接続する必要があります。</p>
-  <div class="actions"><button class="secondary" id="backBtn">質問を見直す</button><button class="primary" id="historyBtn">過去の記録を見る</button></div>
-</section>
+  <section class="card" id="startSection">
+    <h2>🌷 今日のこころチェック</h2>
+    <p>
+      10個の質問に答えて、今日の気持ちを振り返ってみよう。
+      正解・不正解はないので、素直に選んでね。
+    </p>
+    <button class="main-btn" onclick="startQuiz()">チェックを始める</button>
+  </section>
 
-<section class="panel" id="historyPanel">
-  <h3>📚 成長の記録</h3>
-  <p class="sub">これまでのチェックインを振り返ろう。</p>
-  <div id="historyList"><p class="sub">まだ記録はありません。今日の10問から始めてみよう！</p></div>
-</section>
+  <section class="card hidden" id="quizSection">
+    <div class="progress" id="progress">質問 1 / 10</div>
+    <div class="question" id="questionText"></div>
+    <div class="answers" id="answers"></div>
+    <button class="main-btn" id="nextBtn" onclick="nextQuestion()" disabled>
+      次の質問へ
+    </button>
+  </section>
 
-<footer>こころクエストはセルフケアを助けるアプリです。医療的な診断や治療の代わりにはなりません。つらさが強いときや生活に支障があるときは、信頼できる人や専門家に相談してください。</footer>
+  <section class="card hidden" id="moodSection">
+    <h2>💭 今日のもやもや</h2>
+    <p>
+      今日あったことや、気になっていることを書いてみよう。
+      うまく文章にできなくても大丈夫。
+    </p>
+    <textarea id="moodText"
+      placeholder="例：友達との会話で少し気になったことがあった..."></textarea>
+    <button class="main-btn" onclick="showResult()">結果を見る</button>
+  </section>
+
+  <section class="card hidden" id="resultSection">
+    <h2>🌸 今日のチェック結果</h2>
+    <div class="result-box" id="analysis"></div>
+    <div class="result-box" id="encouragement"></div>
+    <div class="result-box" id="moodResult"></div>
+    <button class="main-btn" onclick="finishQuiz()">今日はここまで</button>
+  </section>
+
+  <section class="card">
+    <h2>📖 過去の振り返り</h2>
+    <div id="history">
+      <p class="small">まだ記録がありません。</p>
+    </div>
+  </section>
+
+  <footer>
+    このアプリは気持ちを振り返るためのもので、医療的な診断ではありません。<br>
+    回答や自由入力した内容は、このブラウザ内に保存されます。
+  </footer>
+
 </div>
-</section>
-</main>
-
-
-
-
-
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-"use strict";
-
-/* =========================
-   パスワード設定
-========================= */
-
-
-
-// 自分のパスワードに変更
-
-const PASSWORD_KEY = "niceMapPasswordHash";
-
-const passwordInput =
-  document.getElementById("passwordInput");
-
-const confirmPasswordInput =
-  document.getElementById("confirmPasswordInput");
-
-const loginButton =
-  document.getElementById("loginButton");
-
-const loginMessage =
-  document.getElementById("loginMessage");
-
-const loginError =
-  document.getElementById("loginError");
-
-let isFirstSetup = false;
-
-// パスワードをハッシュ化
-async function hashPassword(password) {
-  const data = new TextEncoder().encode(password);
-  const hash = await crypto.subtle.digest("SHA-256", data);
-
-  return Array.from(new Uint8Array(hash))
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-// 起動時の画面設定
-function initializeLogin() {
-  isFirstSetup = !localStorage.getItem(PASSWORD_KEY);
-
-  // ログイン済みならパスワード入力を省略
-  if (
-    !isFirstSetup &&
-    localStorage.getItem("niceMapLoggedIn") === "true"
-  ) {
-    document.getElementById("loginScreen").style.display = "none";
-    return;
-  }
-
-  if (isFirstSetup) {
-    loginMessage.textContent =
-      "最初のパスワードを設定してください";
-
-    loginButton.textContent = "パスワードを設定";
-    confirmPasswordInput.style.display = "block";
-  } else {
-    loginMessage.textContent =
-      "パスワードを入力してください";
-
-    loginButton.textContent = "ログイン";
-    confirmPasswordInput.style.display = "none";
-  }
-}
-
-// ログイン・初回設定
-async function checkPassword() {
-  const password = passwordInput.value;
-
-  loginError.textContent = "";
-
-  if (password.length < 6) {
-    loginError.textContent =
-      "6文字以上で入力してください";
-    return;
-  }
-
-  // 初回パスワード設定
-  if (isFirstSetup) {
-    if (password !== confirmPasswordInput.value) {
-      loginError.textContent =
-        "確認用パスワードが一致しません";
-      return;
-    }
-
-    const hash = await hashPassword(password);
-
-    localStorage.setItem(PASSWORD_KEY, hash);
-
-    // ログイン状態を保存
-    localStorage.setItem("niceMapLoggedIn", "true");
-
-    alert("パスワードを設定しました！");
-
-    document.getElementById("loginScreen").style.display = "none";
-    return;
-  }
-
-  // 通常ログイン
-  const savedHash = localStorage.getItem(PASSWORD_KEY);
-  const inputHash = await hashPassword(password);
-
-  if (inputHash === savedHash) {
-
-    // ログイン状態を保存
-    localStorage.setItem("niceMapLoggedIn", "true");
-
-    document.getElementById("loginScreen").style.display = "none";
-
-  } else {
-    loginError.textContent = "パスワードが違います";
-  }
-}
-
-loginButton.onclick = checkPassword;
-
-passwordInput.addEventListener("keydown", function(event) {
-  if (event.key === "Enter") checkPassword();
-});
-
-confirmPasswordInput.addEventListener("keydown", function(event) {
-  if (event.key === "Enter") checkPassword();
-});
-
-initializeLogin();
-
-
-/* =========================
-   GPS Tracker
-========================= */
-
-const status = document.getElementById("status");
-const coords = document.getElementById("coords");
-const compass = document.getElementById("compass");
-const count = document.getElementById("count");
-
-let map = L.map("map").setView([34.6937, 135.5023], 5);
-// ユーザーが地図を操作したかどうか
-let userMovedMap = false;
-
-// GPSによる自動移動中かどうか
-let isAutoMovingMap = false;
-
-// 地図をドラッグしたら自動追従を停止
-map.on("dragstart", function() {
-  userMovedMap = true;
-});
-
-// 地図を拡大・縮小したら自動追従を停止
-map.on("zoomstart", function() {
-  if (!isAutoMovingMap) {
-    userMovedMap = true;
-  }
-});
-L.tileLayer(
-  "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+const questions = [
   {
-    maxZoom: 19,
-    attribution: "&copy; OpenStreetMap"
+    text: "今日は理由もなく不安になることがありましたか？",
+    reverse: false
+  },
+  {
+    text: "小さなことを何度も心配してしまいましたか？",
+    reverse: false
+  },
+  {
+    text: "失敗や嫌だったことを何度も思い出しましたか？",
+    reverse: false
+  },
+  {
+    text: "周りの人と自分を比べて落ち込みましたか？",
+    reverse: false
+  },
+  {
+    text: "やるべきことを考えて気持ちが重くなりましたか？",
+    reverse: false
+  },
+  {
+    text: "人にどう思われるか気になりましたか？",
+    reverse: false
+  },
+  {
+    text: "気持ちを誰かに話したいと思いましたか？",
+    reverse: false
+  },
+  {
+    text: "疲れやストレスを感じましたか？",
+    reverse: false
+  },
+  {
+    text: "楽しい・うれしいと感じる時間がありましたか？",
+    reverse: true
+  },
+  {
+    text: "今日の自分を少しでも認められましたか？",
+    reverse: true
   }
-).addTo(map);
-  /* =========================
-   周辺のお店検索機能
-========================= */
+];
 
-// 検索結果を表示するレイヤー
-const shopSearchLayer = L.layerGroup().addTo(map);
+const choices = [
+  "まったくない",
+  "少しあった",
+  "ときどきあった",
+  "よくあった"
+];
 
-// 検索結果を保存
-let shopSearchData = [];
+let currentQuestion = 0;
+let answers = [];
+let selectedAnswer = null;
+let todayMood = "";
 
-// HTMLに安全に文字を表示
-function escapeShopText(text) {
-  return String(text).replace(/[&<>"']/g, function(c) {
+let exp = Number(localStorage.getItem("mental_exp")) || 0;
+let history = JSON.parse(
+  localStorage.getItem("mental_history") || "[]"
+);
+
+function updateLevel() {
+  const level = Math.floor(exp / 100) + 1;
+  const currentExp = exp % 100;
+
+  document.getElementById("level").textContent =
+    "Lv." + level;
+
+  document.getElementById("exp").textContent =
+    exp + " EXP";
+
+  document.getElementById("expFill").style.width =
+    currentExp + "%";
+
+  document.getElementById("nextLevel").textContent =
+    "次のレベルまであと" + (100 - currentExp) + " EXP";
+}
+
+function startQuiz() {
+  currentQuestion = 0;
+  answers = [];
+  selectedAnswer = null;
+
+  document.getElementById("startSection").classList.add("hidden");
+  document.getElementById("resultSection").classList.add("hidden");
+  document.getElementById("moodSection").classList.add("hidden");
+  document.getElementById("quizSection").classList.remove("hidden");
+
+  showQuestion();
+}
+
+function showQuestion() {
+  selectedAnswer = null;
+
+  document.getElementById("progress").textContent =
+    "質問 " + (currentQuestion + 1) + " / 10";
+
+  document.getElementById("questionText").textContent =
+    questions[currentQuestion].text;
+
+  const area = document.getElementById("answers");
+  area.innerHTML = "";
+
+  choices.forEach((choice, index) => {
+    const button = document.createElement("button");
+    button.className = "answer-btn";
+    button.textContent = choice;
+
+    button.onclick = () => {
+      selectedAnswer = index;
+
+      document.querySelectorAll(".answer-btn").forEach(btn => {
+        btn.classList.remove("selected");
+      });
+
+      button.classList.add("selected");
+
+      document.getElementById("nextBtn").disabled = false;
+    };
+
+    area.appendChild(button);
+  });
+
+  document.getElementById("nextBtn").disabled = true;
+
+  document.getElementById("nextBtn").textContent =
+    currentQuestion === 9 ? "もやもやを書く" : "次の質問へ";
+}
+
+function nextQuestion() {
+  if (selectedAnswer === null) return;
+
+  answers.push(selectedAnswer);
+
+  currentQuestion++;
+
+  if (currentQuestion < questions.length) {
+    showQuestion();
+  } else {
+    document.getElementById("quizSection").classList.add("hidden");
+    document.getElementById("moodSection").classList.remove("hidden");
+  }
+}
+
+function analyzeAnswers() {
+  let stress = 0;
+  let positive = 0;
+
+  answers.forEach((answer, index) => {
+    if (questions[index].reverse) {
+      positive += answer;
+    } else {
+      stress += answer;
+    }
+  });
+
+  let message = "";
+
+  if (stress <= 4) {
+    message =
+      "今日は比較的落ち着いて過ごせていたようだね。小さな幸せや安心できた時間も大切にしてみよう。";
+  } else if (stress <= 12) {
+    message =
+      "今日は少し気になることや疲れがあったみたい。無理をしすぎず、自分のペースを大切にしてね。";
+  } else if (stress <= 20) {
+    message =
+      "今日は心配やストレスを感じる場面が多かったようだね。少し休んだり、安心できる人に話したりしてみよう。";
+  } else {
+    message =
+      "今日はかなり気持ちに負担がかかっていたのかもしれないね。今は頑張りすぎなくて大丈夫。まずは自分を休ませてあげよう。";
+  }
+
+  let positiveMessage = "";
+
+  if (positive >= 5) {
+    positiveMessage =
+      "楽しい時間や自分を認められた瞬間もあったみたい。その気持ちも忘れずにね。";
+  } else {
+    positiveMessage =
+      "今日は自分の良いところを見つけにくかったかもしれないね。小さなことでも、今日を過ごした自分を認めてあげてね。";
+  }
+
+  return {
+    stress,
+    positive,
+    message,
+    positiveMessage
+  };
+}
+
+function makeEncouragement(mood, result) {
+  if (result.stress >= 16) {
+    return "今日も一日お疲れさま。つらい気持ちを無理に消そうとしなくていいよ。少しずつで大丈夫。あなたのペースで進んでいこう。";
+  }
+
+  if (mood.length > 0) {
+    return "今日のもやもやを書いてくれてありがとう。気持ちを言葉にするだけでも、自分の心と向き合う大切な一歩だよ。すぐに答えを出さなくても大丈夫。";
+  }
+
+  if (result.stress >= 8) {
+    return "うまくいかない日があっても大丈夫。毎日完璧である必要はないよ。今日は自分に少し優しくしてあげよう。";
+  }
+
+  return "今日もチェックを続けられたね！それだけでも立派な一歩だよ。明日も自分のペースでいこう！";
+}
+
+function showResult() {
+  todayMood = document.getElementById("moodText").value.trim();
+
+  const result = analyzeAnswers();
+
+  document.getElementById("moodSection").classList.add("hidden");
+  document.getElementById("resultSection").classList.remove("hidden");
+
+  document.getElementById("analysis").innerHTML =
+    "<strong>📝 今日の分析</strong><br>" +
+    result.message +
+    "<br><br>" +
+    result.positiveMessage;
+
+  document.getElementById("encouragement").innerHTML =
+    "<strong>💗 あなたへのメッセージ</strong><br>" +
+    makeEncouragement(todayMood, result);
+
+  document.getElementById("moodResult").innerHTML =
+    "<strong>💭 今日のもやもや</strong><br>" +
+    (todayMood
+      ? escapeHTML(todayMood).replace(/\n/g, "<br>")
+      : "今日は自由入力がありませんでした。");
+  
+  saveRecord(result);
+}
+
+function escapeHTML(str) {
+  return str.replace(/[&<>"']/g, function(char) {
     return {
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
       '"': "&quot;",
-      "'": "&#39;"
-    }[c];
+      "'": "&#039;"
+    }[char];
   });
 }
 
-// 現在地を取得
-async function getShopCurrentPosition() {
-
-  if (currentPosition) {
-    return currentPosition;
-  }
-
-  if (!navigator.geolocation) {
-    throw new Error("位置情報に対応していません");
-  }
-
-  const position = await new Promise((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(
-      resolve,
-      reject,
-      {
-        enableHighAccuracy: true,
-        maximumAge: 0,
-        timeout: 20000
-      }
-    );
-  });
-
-  currentPosition = [
-    position.coords.latitude,
-    position.coords.longitude
-  ];
-
-  return currentPosition;
-}
-
-
-// お店を検索
-// 検索文字から「近くの」などを取り除く
-function normalizeSearchKeyword(text) {
-  return text
-    .replace(/近くの|近所の|周辺の|付近の|近辺の/g, "")
-    .trim();
-}
-
-// チェーン店・お店の検索か判定
-function isStoreSearchKeyword(keyword) {
-  return /コンビニ|セブン|7.?eleven|ファミマ|ファミリーマート|ローソン|lawson|ミニストップ|ministop|イオン|aeon|スーパー|スーパーマーケット|薬局|ドラッグストア|ドラッグ|マツモトキヨシ|マツキヨ|ウエルシア|スギ薬局|コスモス|サンドラッグ|ツルハ|牛丼|吉野家|すき家|松屋|なか卯|ラーメン|寿司|回転寿司|焼肉|カフェ|ガスト|サイゼリヤ|飲食店|店|お店/i.test(keyword);
-}
-
-// チェーン店の名前を検索用の文字列にする
-function getStoreSearchRegex(keyword) {
-  if (/セブン|7.?eleven/i.test(keyword)) {
-    return "セブン|7-ELEVEN|7-Eleven";
-  }
-
-  if (/ファミマ|ファミリーマート/i.test(keyword)) {
-    return "ファミリーマート|FamilyMart";
-  }
-
-  if (/ローソン|lawson/i.test(keyword)) {
-    return "ローソン|LAWSON";
-  }
-
-  if (/ミニストップ|ministop/i.test(keyword)) {
-    return "ミニストップ|MINISTOP";
-  }
-
-  if (/イオン|aeon/i.test(keyword)) {
-    return "イオン|AEON";
-  }
-
-  return keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-// お店を検索（コンビニ対応・店舗補完機能付き）
-async function searchNearbyShops() {
-  // 選んだお店への案内を開始
-function startNavigationToShop(shop) {
-
-  // 検索結果の一覧をすべて消す
-  document.getElementById("shopSearchResults").innerHTML = "";
-
-  // 地図上のお店のピンもすべて消す
-  shopSearchLayer.clearLayers();
-
-  // 保存している検索結果も消す
-  shopSearchData = [];
-
-  document.getElementById("shopSearchStatus").textContent =
-    "選択したお店への案内を開始します";
-
-  // 選んだお店へのナビを開始
-  startNavigation({
-    lat: Number(shop.lat),
-    lon: Number(shop.lon),
-    name: shop.name || "お店"
-  });
-}
-
-  const input = document.getElementById("shopSearchInput");
-  const status = document.getElementById("shopSearchStatus");
-  const results = document.getElementById("shopSearchResults");
-
-  const keyword = normalizeSearchKeyword(input.value);
-
-  if (!keyword) {
-    alert("お店の名前を入力してください");
-    return;
-  }
-
-  status.textContent = "現在地を取得しています...";
-  results.innerHTML = "";
-  shopSearchLayer.clearLayers();
-  shopSearchData = [];
-
-  try {
-    const point = await getShopCurrentPosition();
-    const lat = point[0];
-    const lon = point[1];
-
-   const isConvenience =
-  /コンビニ|セブン|7.?eleven|ファミマ|ファミリーマート|ローソン|lawson|ミニストップ|ministop/i.test(keyword);
-
-const isChainStore = isStoreSearchKeyword(keyword);
-
-    let data = [];
-
-    if (isChainStore) {
-
-      status.textContent = "周辺のコンビニを検索しています...";
-
-      // OpenStreetMapから5km以内のコンビニを取得
-      let searchCondition = "";
-
-if (/コンビニ|セブン|7.?eleven|ファミマ|ファミリーマート|ローソン|lawson|ミニストップ|ministop/i.test(keyword)) {
-  searchCondition = `
-    nwr["shop"="convenience"](around:5000,${lat},${lon});
-  `;
-} else if (/牛丼|吉野家|すき家|松屋|なか卯/i.test(keyword)) {
-  searchCondition = `
-    nwr["amenity"~"restaurant|fast_food"]
-       ["cuisine"="beef_bowl"](around:5000,${lat},${lon});
-  `;
-} else if (/ラーメン/i.test(keyword)) {
-  searchCondition = `
-    nwr["amenity"~"restaurant|fast_food"]
-       ["cuisine"~"ramen"](around:5000,${lat},${lon});
-  `;
-} else if (/寿司|回転寿司/i.test(keyword)) {
-  searchCondition = `
-    nwr["amenity"~"restaurant|fast_food"]
-       ["cuisine"~"sushi"](around:5000,${lat},${lon});
-  `;
-} else if (/焼肉/i.test(keyword)) {
-  searchCondition = `
-    nwr["amenity"~"restaurant|fast_food"]
-       ["cuisine"~"yakiniku|barbecue"](around:5000,${lat},${lon});
-  `;
-} else {
-  searchCondition = `
-    nwr["name"~"${keyword}",i](around:5000,${lat},${lon});
-  `;
-}
-
-const query = `
-  [out:json][timeout:25];
-  ${searchCondition}
-  out center tags;
-`;
-
-      const servers = [
-        "https://overpass-api.de/api/interpreter",
-        "https://overpass.private.coffee/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter"
-      ];
-
-      for (const server of servers) {
-        try {
-          const response = await fetch(server, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: "data=" + encodeURIComponent(query)
-          });
-
-          if (!response.ok) {
-            throw new Error("HTTP " + response.status);
-          }
-
-          const result = await response.json();
-
-          if (!result.elements) {
-            throw new Error("データがありません");
-          }
-
-          data = result.elements.map(shop => {
-            const shopLat = shop.lat ?? shop.center?.lat;
-            const shopLon = shop.lon ?? shop.center?.lon;
-
-            if (shopLat == null || shopLon == null) {
-              return null;
-            }
-
-            const name =
-              shop.tags?.name ||
-              shop.tags?.brand ||
-              "コンビニ";
-
-            return {
-              lat: Number(shopLat),
-              lon: Number(shopLon),
-              name: name,
-              display_name:
-                name + "（OpenStreetMap）",
-              distance: calculateDistance(
-                point,
-                [Number(shopLat), Number(shopLon)]
-              )
-            };
-          }).filter(Boolean);
-
-          break;
-
-        } catch (error) {
-          console.error("コンビニ検索失敗:", server, error);
-        }
-      }
-
-      
-  
-      // 店舗名を指定している場合は該当ブランドを優先
-      if (/セブン|7.?eleven/i.test(keyword)) {
-        data = data.filter(shop =>
-          /セブン|7.?eleven/i.test(shop.name)
-        );
-      } else if (/ファミマ|ファミリーマート/i.test(keyword)) {
-        data = data.filter(shop =>
-          /ファミリーマート|familymart/i.test(shop.name)
-        );
-      } else if (/ローソン|lawson/i.test(keyword)) {
-        data = data.filter(shop =>
-          /ローソン|lawson/i.test(shop.name)
-        );
-      } else if (/ミニストップ|ministop/i.test(keyword)) {
-        data = data.filter(shop =>
-          /ミニストップ|ministop/i.test(shop.name)
-        );
-      }
-
-    } else {
-
-      // コンビニ以外はNominatim検索
-      const range = 0.05;
-
-      const url =
-        "https://nominatim.openstreetmap.org/search?" +
-        "format=jsonv2" +
-        "&q=" + encodeURIComponent(keyword) +
-        "&countrycodes=jp" +
-        "&viewbox=" +
-        (lon - range) + "," + (lat + range) + "," +
-        (lon + range) + "," + (lat - range) +
-        "&bounded=1&limit=20";
-
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        throw new Error("お店の検索サーバーに接続できません");
-      }
-
-      data = await response.json();
-
-      data = data.map(shop => ({
-        ...shop,
-        lat: Number(shop.lat),
-        lon: Number(shop.lon),
-        name: shop.name || shop.display_name.split(",")[0],
-        distance: calculateDistance(
-          point,
-          [Number(shop.lat), Number(shop.lon)]
-        )
-      }));
-    }
-
-    // 距離が近い順に並べる
-    data.sort((a, b) => a.distance - b.distance);
-
-    shopSearchData = data;
-
-    if (data.length === 0) {
-      status.textContent =
-        "近くにお店が見つかりませんでした";
-      return;
-    }
-
-    // マーカーを表示
-    data.forEach(shop => {
-
-      const shopPoint = [shop.lat, shop.lon];
-
-      const shopIcon = L.divIcon({
-        className: "",
-        html: `
-          <div style="
-            background:#2563eb;
-            color:white;
-            border:3px solid white;
-            border-radius:50%;
-            width:40px;
-            height:40px;
-            display:flex;
-            justify-content:center;
-            align-items:center;
-            font-size:22px;
-            box-shadow:0 2px 6px #555;
-          ">🏪</div>
-        `,
-        iconSize: [40, 40],
-        iconAnchor: [20, 20]
-      });
-
-      const popupContent = document.createElement("div");
-
-const title = document.createElement("b");
-title.textContent = shop.name || "コンビニ";
-
-const address = document.createElement("div");
-address.textContent = shop.display_name;
-
-const distance = document.createElement("div");
-distance.textContent =
-  "現在地から約" + Math.round(shop.distance) + "m";
-
-const question = document.createElement("p");
-question.textContent = "ここまで案内しますか？";
-
-const navigationButton = document.createElement("button");
-navigationButton.textContent = "ここまで案内する";
-
-navigationButton.onclick = function() {
-  startNavigationToShop(shop);
-};
-
-popupContent.appendChild(title);
-popupContent.appendChild(address);
-popupContent.appendChild(distance);
-popupContent.appendChild(question);
-popupContent.appendChild(navigationButton);
-
-L.marker(shopPoint, {
-  icon: shopIcon
-})
-.bindPopup(popupContent)
-.addTo(shopSearchLayer);
-    });
-
-    // 店舗一覧を表示
-    results.innerHTML = "";
-
-    data.forEach((shop, index) => {
-
-      const item = document.createElement("div");
-      item.style.padding = "12px";
-      item.style.borderBottom = "1px solid #ddd";
-      item.style.cursor = "pointer";
-
-      const name = document.createElement("b");
-      name.textContent = (index + 1) + ". " + shop.name;
-
-      const address = document.createElement("div");
-      address.textContent = shop.display_name;
-
-      const distance = document.createElement("div");
-      distance.style.color = "#2563eb";
-      distance.textContent =
-        "現在地から約" + Math.round(shop.distance) + "m";
-
-      item.appendChild(name);
-      item.appendChild(address);
-      item.appendChild(distance);
-
-      item.onclick = function() {
-
-  // 以前選んだお店の確認画面を消す
-  results.querySelectorAll(".shop-confirmation").forEach(
-    element => element.remove()
-  );
-
-  // 確認画面を作る
-  const confirmation = document.createElement("div");
-
-  confirmation.className = "shop-confirmation";
-
-  confirmation.style.padding = "12px";
-  confirmation.style.marginTop = "10px";
-  confirmation.style.background = "#eff6ff";
-  confirmation.style.borderRadius = "10px";
-
-  const question = document.createElement("p");
-
-  question.textContent =
-    "📍 " + shop.name + " に案内しますか？";
-
-  question.style.fontWeight = "bold";
-
-  const navigationButton = document.createElement("button");
-
-  navigationButton.textContent = "ここに案内する";
-
-  navigationButton.style.width = "100%";
-
-  navigationButton.onclick = function(event) {
-
-    event.stopPropagation();
-
-    startNavigationToShop(shop);
-
+function saveRecord(result) {
+  const today = new Date().toLocaleDateString("ja-JP");
+
+  const existingIndex = history.findIndex(item => item.date === today);
+
+  const record = {
+    date: today,
+    answers: [...answers],
+    mood: todayMood,
+    stress: result.stress,
+    positive: result.positive,
+    analysis: result.message,
+    encouragement: makeEncouragement(todayMood, result)
   };
 
-  confirmation.appendChild(question);
-  confirmation.appendChild(navigationButton);
-
-  item.appendChild(confirmation);
-};
-
-      results.appendChild(item);
-    });
-
-    const bounds = shopSearchLayer.getBounds();
-
-    if (bounds.isValid()) {
-      userMovedMap = true;
-
-      map.fitBounds(bounds, {
-        padding: [40, 40],
-        maxZoom: 17
-      });
-    }
-
-    status.textContent =
-      data.length + "件のお店が見つかりました！";
-
-  } catch (error) {
-    console.error("お店検索エラー:", error);
-    status.textContent =
-      error.message || "お店の検索に失敗しました";
-  }
-}
-
-// 検索ボタン
-// 検索内容によってお店検索かナビかを切り替える
-async function handleUnifiedSearch() {
-
-  const input = document.getElementById("shopSearchInput");
-  const keyword = normalizeSearchKeyword(input.value);
-
-  if (!keyword) {
-    alert("検索したい場所やお店を入力してください");
-    return;
-  }
-
-  input.value = keyword;
-
-  if (isStoreSearchKeyword(keyword)) {
-
-    // お店なら近い順に検索
-    searchNearbyShops();
-
+  if (existingIndex >= 0) {
+    history[existingIndex] = record;
   } else {
-
-    // 駅や住所などならナビを開始
-    startNavigation();
-
+    history.unshift(record);
+    exp += 20;
+    localStorage.setItem("mental_exp", exp);
   }
+
+  localStorage.setItem("mental_history", JSON.stringify(history));
+
+  updateLevel();
+  showHistory();
 }
 
-// 検索ボタン
-document.getElementById("shopSearchButton").onclick =
-  handleUnifiedSearch;
+function finishQuiz() {
+  document.getElementById("resultSection").classList.add("hidden");
+  document.getElementById("startSection").classList.remove("hidden");
 
+  document.getElementById("moodText").value = "";
+}
 
+function showHistory() {
+  const area = document.getElementById("history");
 
-// Enterキーでも検索
-document.getElementById("shopSearchInput")
-  .addEventListener("keydown", function(event) {
-
-    if (event.key === "Enter") {
-      handleUnifiedSearch();
-    }
-
-  });
-
-
-// 検索結果を消去
-document.getElementById("shopSearchClear").onclick =
-  function() {
-
-    shopSearchLayer.clearLayers();
-
-    shopSearchData = [];
-
-    document.getElementById("shopSearchResults").innerHTML = "";
-
-    document.getElementById("shopSearchStatus").textContent =
-      "検索結果を消去しました";
-
-  };
-
-let marker = null;
-  let pinState = "waiting";
-/* =========================
-   信号機の位置表示
-========================= */
-
-// 信号機専用レイヤー
-let trafficLightLayer = L.layerGroup().addTo(map);
-
-
-// 取得済みの範囲
-let loadedTrafficBounds = null;
-// 通信の重複防止
-let trafficRequesting = false;
-let lastTrafficRequest = 0;
-// 信号機を取得
-
-// 信号機を取得
-
-
-async function loadTrafficLights() {
-  if (map.getZoom() < 12) return;
-  if (trafficRequesting) return;
-  if (Date.now() - lastTrafficRequest < 30000) return;
-
-  const bounds = map.getBounds();
-
-  if (loadedTrafficBounds && loadedTrafficBounds.contains(bounds)) {
+  if (history.length === 0) {
+    area.innerHTML = '<p class="small">まだ記録がありません。</p>';
     return;
   }
 
-  const south = bounds.getSouth();
-  const west = bounds.getWest();
-  const north = bounds.getNorth();
-  const east = bounds.getEast();
+  area.innerHTML = "";
 
-  const query = `
-    [out:json][timeout:25];
-    node["highway"="traffic_signals"]
-    (${south},${west},${north},${east});
-    out body;
-  `;
+  history.forEach(record => {
+    const item = document.createElement("div");
+    item.className = "history-item";
 
-  const servers = [
-    "https://overpass.private.coffee/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass-api.de/api/interpreter"
-  ];
+    const title = document.createElement("strong");
+    title.textContent = "📅 " + record.date;
 
-  trafficRequesting = true;
-  lastTrafficRequest = Date.now();
+    const summary = document.createElement("p");
+    summary.textContent =
+      "心配・ストレスの回答スコア：" + record.stress;
 
-  try {
-    let data = null;
+    const detail = document.createElement("details");
 
-    for (const server of servers) {
-      try {
-        console.log("信号機データ取得中:", server);
+    const summaryText = document.createElement("summary");
+    summaryText.textContent = "詳しく見る";
 
-       const response = await fetch(server, {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/x-www-form-urlencoded"
-  },
-  body: "data=" + encodeURIComponent(query)
-});
+    const content = document.createElement("div");
+    content.className = "small";
+    content.style.lineHeight = "1.8";
 
-        if (!response.ok) {
-          throw new Error("HTTP " + response.status);
-        }
+    const mood = document.createElement("p");
+    mood.textContent = "今日のもやもや：" + (record.mood || "入力なし");
 
-        const result = await response.text();
+    const analysis = document.createElement("p");
+    analysis.textContent = "分析：" + record.analysis;
 
-        data = JSON.parse(result);
+    const encouragement = document.createElement("p");
+    encouragement.textContent = "メッセージ：" + record.encouragement;
 
-        if (!data.elements) {
-          throw new Error("信号機データがありません");
-        }
+    const answerText = document.createElement("p");
+    answerText.textContent = "10問の回答：" +
+      record.answers.map((a, i) =>
+        (i + 1) + "問目：" + choices[a]
+      ).join(" / ");
 
-        console.log("取得成功:", server);
-        break;
+    content.append(mood, analysis, encouragement, answerText);
+    detail.append(summaryText, content);
 
-      } catch (error) {
-        console.error("このサーバーは失敗:", server, error);
-        data = null;
-      }
-    }
-
-    if (!data) {
-      throw new Error("すべてのサーバーから取得できませんでした");
-    }
-
-    trafficLightLayer.clearLayers();
-
-    data.elements.forEach(function(signal) {
-      const icon = L.divIcon({
-        className: "",
-        html: `
-          <div style="
-            width:30px;
-            height:60px;
-            background:#222;
-            border:2px solid white;
-            border-radius:8px;
-            padding:4px;
-            display:flex;
-            flex-direction:column;
-            justify-content:space-around;
-            align-items:center;
-            box-shadow:0 1px 5px black;
-          ">
-            <div style="width:12px;height:12px;background:red;border-radius:50%;"></div>
-            <div style="width:12px;height:12px;background:yellow;border-radius:50%;"></div>
-            <div style="width:12px;height:12px;background:lime;border-radius:50%;"></div>
-          </div>
-        `,
-        iconSize: [30, 60],
-        iconAnchor: [15, 30]
-      });
-
-      L.marker([signal.lat, signal.lon], {
-        icon: icon
-      })
-      .bindPopup("🚦 信号機")
-      .addTo(trafficLightLayer);
-    });
-
-    loadedTrafficBounds = bounds;
-
-    console.log("信号機取得成功：" + data.elements.length + "件");
-
-  } catch (error) {
-    console.error("信号機の取得に失敗しました", error);
-
-  } finally {
-    trafficRequesting = false;
-  }
-}
-
-// 地図を移動・拡大したときに取得
-map.on("moveend", loadTrafficLights);
-map.on("zoomend", loadTrafficLights);
-
-map.whenReady(function() {
-  loadTrafficLights();
-});
-/* 停止した場所のピン */
-
-let stoppedMarkers = [];
-let lastMovingPoint = null;
-let stopTimer = null;
-let stopPinPlaced = false;
-
-let stopStartTime = null;
-let currentStopPoint = null;
-
-const STOP_SECONDS = 10;//10s止まればピンを指す判断
-const MOVE_DISTANCE = 10; // 10m以上動いたら移動と判断
-
-function calculateDistance(a, b) {
-  const R = 6371000;
-  const rad = Math.PI / 180;
-
-  const lat1 = a[0] * rad;
-  const lat2 = b[0] * rad;
-  const dLat = (b[0] - a[0]) * rad;
-  const dLon = (b[1] - a[1]) * rad;
-
-  const x =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) *
-    Math.cos(lat2) *
-    Math.sin(dLon / 2) ** 2;
-
-  return R * 2 * Math.atan2(
-    Math.sqrt(x),
-    Math.sqrt(1 - x)
-  );
-}
-
-
-function startStopTimer(point) {
-  if (stopTimer !== null) {
-    clearTimeout(stopTimer);
-  }
-
-  stopStartTime = Date.now();
-  currentStopPoint = point;
-
-  stopTimer = setTimeout(function() {
-    if (stopPinPlaced) return;
-
-    // 停止時間の基準を保存
-    const thisStopStartTime = stopStartTime;
-
-    const stoppedPin = L.marker(currentStopPoint)
-      .addTo(map);
-
-    function getStopTime() {
-      const stoppedSeconds = Math.floor(
-        (Date.now() - thisStopStartTime) / 1000
-      );
-
-      const minutes = Math.floor(stoppedSeconds / 60);
-      const seconds = stoppedSeconds % 60;
-
-      return minutes + "分 " + seconds + "秒";
-    }
-
-    stoppedPin.bindPopup(function() {
-      return "<b>停止場所</b><br>" +
-        "停止時間：" + getStopTime();
-    });
-
-    stoppedMarkers.push(stoppedPin);
-    stopPinPlaced = true;
-
-    // クリックしたときに表示
-    stoppedPin.on("popupopen", function() {
-      const popupTimer = setInterval(function() {
-        if (!stoppedPin.isPopupOpen()) {
-          clearInterval(popupTimer);
-          return;
-        }
-
-        stoppedPin.setPopupContent(
-          "<b>停止場所</b><br>" +
-          "停止時間：" + getStopTime()
-        );
-      }, 1000);
-    });
-
-    stoppedPin.openPopup();
-
-  }, STOP_SECONDS * 1000);
-}
-
-
-
-function createPinIcon(state) {
-  return L.divIcon({
-    className: "",
-    html: '<div class="gps-pin ' + state + '"></div>',
-    iconSize: [20, 20],
-    iconAnchor: [10, 10]
+    item.append(title, summary, detail);
+    area.appendChild(item);
   });
 }
 
-function updatePinColor(state) {
-  pinState = state;
-
-  if (marker !== null) {
-    marker.setIcon(createPinIcon(state));
-  }
-}
-let accuracyCircle = null;
-
-let route = L.polyline([], {
-  color: "blue",
-  weight: 4
-}).addTo(map);
-
-let watchId = null;
-let locations = [];
-
-// ナビゲーション用
-let currentPosition = null;
-let navigationRouteLayer = L.layerGroup().addTo(map);
-  
-
-let navigationSteps = [];
-let currentNavigationStep = 0;
-let navigationDestination = null;
-let navigationActive = false;
-  let navigationWatchId = null;
-let navigationLastStepAdvanceTime = 0;
-
-// 移動方法ごとのルートサーバー
-const ROUTING_SERVERS = {
-  foot: "https://routing.openstreetmap.de/routed-foot",
-  bike: "https://routing.openstreetmap.de/routed-bike",
-  car: "https://routing.openstreetmap.de/routed-car",
-  taxi: "https://routing.openstreetmap.de/routed-car"
-};
-
-/* =========================
-   タクシー料金概算機能
-========================= */
-
-// 代表的な地域の普通車料金（概算用）
-const TAXI_FARES = [
-  {
-    prefecture: "東京都",
-    initial: 500,
-    initialDistance: 1000,
-    addDistance: 232,
-    addFare: 100,
-    timeSeconds: 85
-  },
-  {
-    prefecture: "大阪府",
-    initial: 600,
-    initialDistance: 1200,
-    addDistance: 231,
-    addFare: 100,
-    timeSeconds: 85
-  },
-  {
-    prefecture: "福岡県",
-    initial: 600,
-    initialDistance: 1100,
-    addDistance: 287,
-    addFare: 100,
-    timeSeconds: 105
-  },
-  {
-    prefecture: "北海道",
-    initial: 600,
-    initialDistance: 1050,
-    addDistance: 272,
-    addFare: 100,
-    timeSeconds: 100
-  },
-  {
-    prefecture: "神奈川県",
-    initial: 500,
-    initialDistance: 1000,
-    addDistance: 214,
-    addFare: 100,
-    timeSeconds: 80
-  },
-  {
-    prefecture: "愛知県",
-    initial: 500,
-    initialDistance: 910,
-    addDistance: 232,
-    addFare: 100,
-    timeSeconds: 85
-  }
-];
-
-// 料金表示の切り替え
-// 移動方法を変更したとき
-document.getElementById("travelMode").addEventListener(
-  "change",
-  function() {
-
-    const mode = this.value;
-
-    document.getElementById("taxiFareOptions").style.display =
-      mode === "taxi" ? "block" : "none";
-
-    // 検索済みなら、選んだ方法にすぐ切り替える
-    if (navigationRouteResults[mode]) {
-      selectTravelMode(mode);
-    } else {
-      document.getElementById("taxiFareEstimate").style.display =
-        "none";
-    }
-  }
-);
-
-// 現在地の都道府県を取得
-async function getTaxiPrefecture(point) {
-  try {
-    const url =
-      "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="
-      + point[0]
-      + "&lon="
-      + point[1]
-      + "&accept-language=ja";
-
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      throw new Error("地域情報を取得できませんでした");
-    }
-
-    const data = await response.json();
-
-    console.log("住所情報:", data.address);
-
-    const address = data.address || {};
-
-    // 都道府県名を取得
-    let prefecture =
-      address.state ||
-      address.province ||
-      address.prefecture ||
-      "";
-
-    // 英語表記や地域コードにも対応
-    if (
-      prefecture.includes("Osaka") ||
-      prefecture.includes("大阪") ||
-      address["ISO3166-2-lvl4"] === "JP-27"
-    ) {
-      return "大阪府";
-    }
-
-    if (prefecture.includes("Tokyo")) return "東京都";
-    if (prefecture.includes("Fukuoka")) return "福岡県";
-    if (prefecture.includes("Hokkaido")) return "北海道";
-    if (prefecture.includes("Kanagawa")) return "神奈川県";
-    if (prefecture.includes("Aichi")) return "愛知県";
-
-    return prefecture || "地域不明";
-
-  } catch (error) {
-    console.error("地域取得エラー:", error);
-    return "";
-  }
-}
-// 地域に合った料金設定を取得
-function getTaxiFareSetting(prefecture) {
-  return TAXI_FARES.find(
-    fare => prefecture.includes(fare.prefecture)
-  ) || {
-    initial: 600,
-    initialDistance: 1000,
-    addDistance: 250,
-    addFare: 100,
-    timeSeconds: 90
-  };
-}
-
-// タクシー料金を計算
-async function calculateTaxiFare(distance, duration, point) {
-
-  const display =
-    document.getElementById("taxiFareEstimate");
-
-  const prefecture = await getTaxiPrefecture(point);
-  const fare = getTaxiFareSetting(prefecture);
-
-  // 距離料金
-  let distanceFare = fare.initial;
-
-  if (distance > fare.initialDistance) {
-    distanceFare +=
-      Math.ceil(
-        (distance - fare.initialDistance) / fare.addDistance
-      ) * fare.addFare;
-  }
-
-  // 渋滞による時間料金の概算
-  const traffic =
-    document.getElementById("taxiTraffic").value;
-
-  let slowRate = 0.15;
-
-  if (traffic === "light") slowRate = 0.30;
-  if (traffic === "heavy") slowRate = 0.50;
-
-  const slowSeconds = duration * slowRate;
-
-  const timeFare =
-    Math.floor(slowSeconds / fare.timeSeconds) *
-    fare.addFare;
-
-  // 深夜料金
-  const hour = new Date().getHours();
-  const isNight = hour >= 22 || hour < 5;
-
-  let subtotal = distanceFare + timeFare;
-
-  let nightFare = 0;
-
-  if (isNight) {
-    nightFare = Math.round(subtotal * 0.2);
-  }
-
-  // 高速料金の概算
-  const roadType =
-    document.getElementById("taxiRoadType").value;
-
-  let highwayFare = 0;
-
-  if (roadType === "highway") {
-    highwayFare = Math.ceil(
-      (distance / 1000 * 25 + 150) / 10
-    ) * 10;
-  }
-
-  const total =
-    subtotal + nightFare + highwayFare;
-
-  display.style.display = "block";
-
-  display.innerHTML =
-    "<b>🚕 タクシー料金の概算</b><br>" +
-    "地域：" + (prefecture || "地域不明・標準概算") + "<br>" +
-    "走行距離：約" + (distance / 1000).toFixed(2) + " km<br>" +
-    "距離料金：約" + distanceFare.toLocaleString() + "円<br>" +
-    "渋滞による時間料金：約" + timeFare.toLocaleString() + "円<br>" +
-    "深夜料金：約" + nightFare.toLocaleString() + "円<br>" +
-    "高速料金：約" + highwayFare.toLocaleString() + "円<br>" +
-    "<hr>" +
-    "<b style='font-size:22px;'>合計：約" +
-    total.toLocaleString() + "円</b><br>" +
-    "<small>※概算です。実際の運賃・高速料金とは異なる場合があります。</small>";
-}
-
-try {
-  locations = JSON.parse(
-    localStorage.getItem("gps_locations") || "[]"
-  );
-
-  if (!Array.isArray(locations)) {
-    locations = [];
-  }
-} catch {
-  locations = [];
-}
-
-function saveLocations() {
-  try {
-    localStorage.setItem(
-      "gps_locations",
-      JSON.stringify(locations)
-    );
-  } catch {
-    status.textContent = "保存できませんでした";
-  }
-
-  count.textContent = "記録：" + locations.length + "点";
-}
-
-function showPosition(position) {
-  const latitude = position.coords.latitude;
-  const longitude = position.coords.longitude;
-  const accuracy = position.coords.accuracy;
-
-  const point = [latitude, longitude];
-  // ナビ用の現在地を更新
-currentPosition = point;
-
-// ナビ中なら進行状況を更新
-if (navigationActive) {
-  updateNavigationProgress(point);
-}
-  
-  // 移動・停止を判定
-  if (lastMovingPoint === null) {
-    lastMovingPoint = point;
-    startStopTimer(point);
-  } else {
-    const distance = calculateDistance(
-      lastMovingPoint,
-      point
-    );
-
-   if (distance >= MOVE_DISTANCE) {
-  lastMovingPoint = point;
-  stopPinPlaced = false;
-
-  if (stopTimer !== null) {
-    clearTimeout(stopTimer);
-    stopTimer = null;
-  }
-
-  stopStartTime = null;
-  currentStopPoint = null;
-
-  startStopTimer(point);
-}
-}
-
-
-  coords.textContent =
-    "緯度：" + latitude.toFixed(6) +
-    " / 経度：" + longitude.toFixed(6) +
-    " / 精度：" + Math.round(accuracy) + "m";
-
-  status.textContent = "GPS取得中";
-
-  if (marker === null) {
-  marker = L.marker(point, {
-    icon: createPinIcon(pinState)
-  })
-    .addTo(map)
-    .bindPopup("現在地");
-  } else {
-    marker.setLatLng(point);
-  }
-
-  if (accuracyCircle === null) {
-    accuracyCircle = L.circle(point, {
-      radius: accuracy,
-      color: "blue",
-      fillOpacity: 0.1
-    }).addTo(map);
-  } else {
-    accuracyCircle.setLatLng(point);
-    accuracyCircle.setRadius(accuracy);
-  }
-
-  route.addLatLng(point);
-if (!userMovedMap) {
-  isAutoMovingMap = true;
-  map.setView(point, 17);
-  isAutoMovingMap = false;
-}
-  
-  loadTrafficLights();
-
-  locations.push({
-    latitude: latitude,
-    longitude: longitude,
-    accuracy: accuracy,
-    time: new Date().toISOString()
-  });
-
-  saveLocations();
-}
-
-function gpsError(error) {
-  if (error.code === 1) {
-    status.textContent = "位置情報の許可が必要です";
-  } else if (error.code === 2) {
-    status.textContent = "現在地を取得できません";
-  } else if (error.code === 3) {
-    status.textContent = "GPSがタイムアウトしました";
-  } else {
-    status.textContent = "GPSエラー";
-  }
-
-  document.getElementById("start").disabled = false;
-  document.getElementById("stop").disabled = true;
-  watchId = null;
-  stepCountingEnabled = false;
-setActivityState("still", "🧍 停止中");
-}
-
-/* GPS開始 */
-
-document.getElementById("start").onclick = function() {
-  if (!window.isSecureContext) {
-    status.textContent = "GPSにはHTTPS接続が必要です";
-    return;
-  }
-
-  if (!navigator.geolocation) {
-    status.textContent =
-      "このブラウザはGPSに対応していません";
-    return;
-  }
-
-  if (watchId !== null) {
-    return;
-  }
-
-  status.textContent = "GPS開始中";
-  stepCountingEnabled = true;
-  previousMagnitude = null;
-  stepArmed = true;
-  lastMotionTime = Date.now();
-
-  setActivityState("waiting", "センサー起動中・歩行待ち");
-
-  document.getElementById("start").disabled = true;
-  document.getElementById("stop").disabled = false;
-
-  watchId = navigator.geolocation.watchPosition(
-    showPosition,
-    gpsError,
-    {
-      enableHighAccuracy: true,
-      maximumAge: 2000,
-      timeout: 25000
-    }
-  );
-};
-
-/* GPS停止 */
-
-document.getElementById("stop").onclick = function() {
-
-  stepCountingEnabled = false;
-
-  if (watchId !== null) {
-    navigator.geolocation.clearWatch(watchId);
-  }
-
-  watchId = null;
-
-  document.getElementById("start").disabled = false;
-  document.getElementById("stop").disabled = true;
-
-  setActivityState("still", "🧍 停止中");
-
-  status.textContent = "GPS・歩数カウント停止";
-};
-
-/* =========================
-   歩数・加速度センサー
-========================= */
-
-const activity = document.getElementById("activity");
-const stepCount = document.getElementById("stepCount");
-const motionButton = document.getElementById("motionButton");
-
-let steps = 0;
-let motionStarted = false;
-let stepCountingEnabled = false;
-
-let lastStepTime = 0;
-let lastMotionTime = 0;
-
-let previousMagnitude = null;
-let stepArmed = true;
-
-const STEP_THRESHOLD = 1.15;
-const STEP_INTERVAL = 350;
-const STILL_TIME = 2000;
-
-/* 歩数表示 */
-
-function updateStepCount() {
-  stepCount.textContent = steps + " 歩";
-}
-
-/* 状態の色変更 */
-
-function setActivityState(state, message) {
-  activity.className = state;
-  activity.textContent = message;
-
-  updatePinColor(state);
-}
-
-/* 加速度センサーの処理 */
-
-function handleMotion(event) {
-  const acceleration =
-    event.accelerationIncludingGravity;
-
-  if (!acceleration) {
-    return;
-  }
-
-  const x = acceleration.x || 0;
-  const y = acceleration.y || 0;
-  const z = acceleration.z || 0;
-
-  // 加速度の大きさを計算
-  const magnitude = Math.sqrt(
-    x * x + y * y + z * z
-  );
-
-  const now = Date.now();
-
-  if (!stepCountingEnabled) {
-  previousMagnitude = magnitude;
-  return;
-}
-
-if (previousMagnitude === null) {
-  previousMagnitude = magnitude;
-  return;
-}
-
-  // 前回との差を計算
-  const difference = Math.abs(
-    magnitude - previousMagnitude
-  );
-
-  previousMagnitude = magnitude;
-
-  // 動きがあった時刻を更新
-  if (difference > 0.15) {
-    lastMotionTime = now;
-  }
-
-  // 歩行のピークを検出
-  if (
-    difference > STEP_THRESHOLD &&
-    stepArmed &&
-    now - lastStepTime > STEP_INTERVAL
-  ) {
-    steps++;
-
-    lastStepTime = now;
-    stepArmed = false;
-
-    updateStepCount();
-
-    setActivityState(
-      "walking",
-      "🚶 歩行中"
-    );
-  }
-
-  // 次の歩数を検出できるようにする
-  if (difference < 0.35) {
-    stepArmed = true;
-  }
-
-  // 一定時間動きがなければ静止状態
-  if (
-    now - lastMotionTime > STILL_TIME
-  ) {
-    setActivityState(
-      "still",
-      "🧍 静止中"
-    );
-  }
-}
-
-/* センサー開始 */
-
-motionButton.onclick = async function() {
-  if (motionStarted) {
-    return;
-  }
-
-  if (!window.isSecureContext) {
-    setActivityState(
-      "waiting",
-      "HTTPS接続が必要です"
-    );
-    return;
-  }
-
-  try {
-    // iPhone Safariのセンサー許可
-    if (
-      typeof DeviceMotionEvent !== "undefined" &&
-      typeof DeviceMotionEvent.requestPermission ===
-        "function"
-    ) {
-      const permission =
-        await DeviceMotionEvent.requestPermission();
-
-      if (permission !== "granted") {
-        setActivityState(
-          "waiting",
-          "センサーの許可が必要です"
-        );
-        return;
-      }
-    }
-
-    if (typeof DeviceMotionEvent === "undefined") {
-      setActivityState(
-        "waiting",
-        "加速度センサーに対応していません"
-      );
-      return;
-    }
-
-    window.addEventListener(
-      "devicemotion",
-      handleMotion,
-      true
-    );
-
-    motionStarted = true;
-
-    lastMotionTime = Date.now();
-
-    motionButton.disabled = true;
-    motionButton.textContent = "センサー動作中";
-
-    setActivityState(
-      "waiting",
-      "センサー起動中・歩行待ち"
-    );
-
-  } catch (error) {
-    setActivityState(
-      "waiting",
-      "センサーを起動できませんでした"
-    );
-  }
-};
-
-/* 歩数リセット */
-
-document.getElementById("resetSteps").onclick =
-  function() {
-    if (confirm("歩数を0に戻しますか？")) {
-      steps = 0;
-      updateStepCount();
-    }
-  };
-
-/* =========================
-   コンパス
-========================= */
-
-document.getElementById("compassButton").onclick =
-async function() {
-  try {
-    if (
-      typeof DeviceOrientationEvent !== "undefined" &&
-      typeof DeviceOrientationEvent.requestPermission ===
-        "function"
-    ) {
-      const permission =
-        await DeviceOrientationEvent.requestPermission();
-
-      if (permission !== "granted") {
-        compass.textContent = "コンパス許可が必要です";
-        return;
-      }
-    }
-
-    window.addEventListener(
-      "deviceorientation",
-      function(event) {
-        let direction = null;
-
-        if (
-          typeof event.webkitCompassHeading ===
-          "number"
-        ) {
-          direction = event.webkitCompassHeading;
-        } else if (
-          typeof event.alpha === "number"
-        ) {
-          direction = 360 - event.alpha;
-        }
-
-        if (direction !== null) {
-          direction = Math.round(
-            (direction + 360) % 360
-          );
-
-        let directionName = "";
-
-        if (direction >= 315 || direction < 45) {
-       directionName = "北";
-        } else if (direction >= 45 && direction < 135) {
-        directionName = "東";
-        } else if (direction >= 135 && direction < 225) {
-        directionName = "南";
-} else {
-  directionName = "西";
-}
-
-compass.textContent =
-  "方位：" + direction + "°（" + directionName + "）";
-        }
-      },
-      true
-    );
-
-    compass.textContent = "コンパス起動中";
-
-  } catch (error) {
-    compass.textContent =
-      "コンパスを利用できません";
-  }
-};
-
-/* =========================
-   CSV保存
-========================= */
-
-document.getElementById("export").onclick =
-function() {
-  if (locations.length === 0) {
-    alert("記録がありません");
-    return;
-  }
-
-  let csv =
-    "time,latitude,longitude,accuracy_m\n";
-
-  locations.forEach(function(point) {
-    csv +=
-      point.time + "," +
-      point.latitude + "," +
-      point.longitude + "," +
-      point.accuracy + "\n";
-  });
-
-  const blob = new Blob(
-    ["\uFEFF" + csv],
-    {
-      type: "text/csv;charset=utf-8"
-    }
-  );
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = "gps-track.csv";
-  link.click();
-
-  setTimeout(function() {
-    URL.revokeObjectURL(url);
-  }, 1000);
-};
-
-/* =========================
-   記録消去
-========================= */
-
-document.getElementById("clear").onclick =
-function() {
-  if (confirm("GPS記録をすべて消しますか？")) {
-    locations = [];
-    saveLocations();
-
-    route.setLatLngs([]);
-    
-    // 停止した場所のピンをすべて消す
-    stoppedMarkers.forEach(function(pin) {
-      map.removeLayer(pin);
-    });
-
-    stoppedMarkers = [];
-    lastMovingPoint = null;
-    stopPinPlaced = false;
-
-    if (stopTimer !== null) {
-      clearTimeout(stopTimer);
-      stopTimer = null;
-    }
-
-
-    if (marker !== null) {
-      map.removeLayer(marker);
-      marker = null;
-    }
-
-    if (accuracyCircle !== null) {
-      map.removeLayer(accuracyCircle);
-      accuracyCircle = null;
-    }
-
-    coords.textContent = "現在地：未取得";
-    status.textContent = "GPS待機中";
-  }
-};
-
-/* =========================
-   保存済み記録の表示
-========================= */
-
-if (locations.length > 0) {
-  const savedPoints = locations.map(
-    function(point) {
-      return [
-        point.latitude,
-        point.longitude
-      ];
-    }
-  );
-
-  route.setLatLngs(savedPoints);
-
-  const last =
-    savedPoints[savedPoints.length - 1];
-
-  marker = L.marker(last, {
-  icon: createPinIcon("still")
-}).addTo(map);
-
-  map.setView(last, 16);
-}
-
-/* =========================
-   目的地までのナビ機能
-========================= */
-
-// 距離を見やすく表示
-function formatDistance(meters) {
-  if (meters >= 1000) {
-    return (meters / 1000).toFixed(2) + " km";
-  }
-  return Math.round(meters) + " m";
-}
-
-// 曲がる方向を日本語にする
-function getNavigationText(step) {
-  const maneuver = step.maneuver;
-  const type = maneuver.type;
-  const modifier = maneuver.modifier || "";
-  const road = step.name ? "（" + step.name + "）" : "";
-
-  if (type === "arrive") return "目的地に到着しました！";
-  if (type === "depart") return "出発してください" + road;
-  if (type === "roundabout" || type === "rotary") {
-    return "ロータリーに入ってください" + road;
-  }
-  if (type === "merge") return "合流してください" + road;
-  if (type === "fork") return "分岐を" + modifier + "へ進んでください" + road;
-  if (type === "end of road") return "突き当たりを" + modifier + "へ進んでください" + road;
-  if (type === "new name") return "道なりに進んでください" + road;
-  if (type === "continue" || type === "notification") {
-    return "そのまま直進してください" + road;
-  }
-  if (type === "turn" || type === "on ramp" || type === "off ramp") {
-    const directions = {
-      left: "左",
-      right: "右",
-      "slight left": "少し左",
-      "slight right": "少し右",
-      "sharp left": "大きく左",
-      "sharp right": "大きく右",
-      uturn: "Uターン"
-    };
-
-    return (directions[modifier] || "案内された方向") +
-      "へ進んでください" + road;
-  }
-
-  return "そのまま進んでください" + road;
-}
-
-// 目的地までのルートを取得
-// 検索した4種類のルートを保存する
-let navigationRouteResults = {};
-
-// 目的地までのルートを取得
-async function startNavigation(shopDestination = null) {
-
-  const destinationText =
-    document.getElementById("shopSearchInput").value.trim();
-
-  const status =
-    document.getElementById("navigationStatus");
-
-  const results =
-    document.getElementById("routeResults");
-
-  const details =
-    document.getElementById("selectedRouteDetails");
-
-  if (!destinationText && !shopDestination) {
-    alert("目的地を入力してください");
-    return;
-  }
-
-  // 前の検索結果を消す
-  results.innerHTML = "";
-  details.innerHTML = "";
-  navigationRouteResults = {};
-
-  document.getElementById("navigationInstruction").textContent =
-    "ルート検索中...";
-
-  document.getElementById("navigationDistance").textContent = "";
-
-  // 現在地を取得
-  if (!currentPosition) {
-
-    if (!navigator.geolocation) {
-      alert("このブラウザは位置情報に対応していません");
-      return;
-    }
-
-    status.textContent = "現在地を取得しています...";
-
-    try {
-      const position = await new Promise((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(
-          resolve,
-          reject,
-          {
-            enableHighAccuracy: true,
-            maximumAge: 0,
-            timeout: 20000
-          }
-        );
-      });
-
-      currentPosition = [
-        position.coords.latitude,
-        position.coords.longitude
-      ];
-
-    } catch (error) {
-      status.textContent = "現在地を取得できませんでした";
-      alert("位置情報を許可してください");
-      return;
-    }
-  }
-
-  try {
-
-    // 目的地の位置を取得
-    let destination;
-    let destinationName;
-
-    if (shopDestination) {
-
-      destination = [
-        Number(shopDestination.lat),
-        Number(shopDestination.lon)
-      ];
-
-      destinationName =
-        shopDestination.name || "目的地";
-
-    } else {
-
-      status.textContent = "目的地を検索しています...";
-
-      const searchURL =
-        "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=jp&q=" +
-        encodeURIComponent(destinationText);
-
-      const searchResponse = await fetch(searchURL);
-
-      if (!searchResponse.ok) {
-        throw new Error("目的地の検索に失敗しました");
-      }
-
-      const searchData = await searchResponse.json();
-
-      if (searchData.length === 0) {
-        throw new Error("目的地が見つかりませんでした");
-      }
-
-      destination = [
-        Number(searchData[0].lat),
-        Number(searchData[0].lon)
-      ];
-
-      destinationName =
-        searchData[0].display_name;
-    }
-
-    navigationDestination = destination;
-
-    // 4種類のルートを検索
+updateLevel();
+showHistory();
+</script>
+
+</body>
+</html>
